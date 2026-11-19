@@ -11,6 +11,15 @@ echo ""
 ACTION=$(echo "$QUERY_STRING" | grep -oE "action=[a-zA-Z0-9_]+" | cut -d= -f2)
 PACKAGE=$(echo "$QUERY_STRING" | grep -oE "package=[a-zA-Z0-9._]+" | cut -d= -f2)
 PW=$(echo "$QUERY_STRING" | grep -oE "pw=[a-zA-Z0-9_]+" | cut -d= -f2)
+NET_MODE_PARAM=$(echo "$QUERY_STRING" | grep -oE "mode=[a-zA-Z]+" | cut -d= -f2)
+NET_START_PARAM=$(echo "$QUERY_STRING" | grep -oE "start=[0-9:%A-Fa-f]+" | cut -d= -f2 | sed 's/%3A/:/g; s/%3a/:/g')
+NET_END_PARAM=$(echo "$QUERY_STRING" | grep -oE "end=[0-9:%A-Fa-f]+" | cut -d= -f2 | sed 's/%3A/:/g; s/%3a/:/g')
+
+MODDIR="/data/adb/modules/familylink-cleanup"
+if [ ! -f "$MODDIR/net_firewall.sh" ]; then
+    SCRIPT_DIR=$(dirname "$0")
+    MODDIR=$(cd "$SCRIPT_DIR/../.." 2>/dev/null && pwd)
+fi
 
 if [ "$PW" != "meocon0301" ]; then
     echo "{"
@@ -21,6 +30,7 @@ if [ "$PW" != "meocon0301" ]; then
 fi
 
 WHITELIST_FILE="/data/adb/familylock_whitelist.txt"
+NET_WHITELIST_FILE="/data/adb/familylock_net_whitelist.txt"
 
 # Whitelist default system packages
 EXCLUDED_PACKAGES="com.google.android.gms com.google.android.apps.kids.familylinkhelper com.miui.home com.familylock.module com.android.vending com.google.android.gsf"
@@ -39,44 +49,78 @@ is_whitelisted() {
     return 1
 }
 
-# Ensure whitelist file exists
+is_net_whitelisted() {
+    if [ -f "$NET_WHITELIST_FILE" ]; then
+        if grep -q "^$1$" "$NET_WHITELIST_FILE"; then
+            return 0
+        fi
+    fi
+    return 1
+}
+
+# Ensure whitelist files exist
 touch "$WHITELIST_FILE"
+touch "$NET_WHITELIST_FILE"
 
 if [ "$ACTION" = "list" ]; then
-    # Return JSON containing only apps requesting overlay permission and their live AppOps status
+    MOD_VERSION="v1.2.0"
+    if [ -f "$MODDIR/module.prop" ]; then
+        v=$(grep "^version=" "$MODDIR/module.prop" | cut -d= -f2 | tr -d '\r\n')
+        [ -n "$v" ] && MOD_VERSION="$v"
+    fi
+
+    # Return JSON containing all third-party apps, marking overlay capability and net whitelist
     echo "{"
     echo "  \"status\": \"success\","
+    echo "  \"version\": \"$MOD_VERSION\","
     echo "  \"apps\": ["
 
     first=true
     pm list packages -3 | cut -d: -f2 | sort | while read -r pkg; do
         [ -z "$pkg" ] && continue
 
-        # Only include apps that declare/request the overlay permission
+        # Skip core/system excluded packages (Family Link, GMS, etc. must always stay allowed)
+        is_excluded=false
+        for expkg in $EXCLUDED_PACKAGES; do
+            if [ "$pkg" = "$expkg" ]; then
+                is_excluded=true
+                break
+            fi
+        done
+        [ "$is_excluded" = true ] && continue
+
+        if [ "$first" = true ]; then
+            first=false
+        else
+            echo ","
+        fi
+
         if dumpsys package "$pkg" 2>/dev/null | grep -q "android.permission.SYSTEM_ALERT_WINDOW"; then
-            if [ "$first" = true ]; then
-                first=false
-            else
-                echo ","
-            fi
-
-            # Check if whitelisted in our module
-            if is_whitelisted "$pkg"; then
-                whitelisted="true"
-            else
-                whitelisted="false"
-            fi
-
-            # Check current live AppOps state
+            has_overlay="true"
             op_status=$(appops get "$pkg" SYSTEM_ALERT_WINDOW 2>/dev/null)
             if echo "$op_status" | grep -qE "ignore|deny"; then
                 enabled="false"
             else
                 enabled="true"
             fi
-
-            echo "    { \"package\": \"$pkg\", \"whitelisted\": $whitelisted, \"enabled\": $enabled }"
+        else
+            has_overlay="false"
+            enabled="false"
         fi
+
+        if is_whitelisted "$pkg"; then
+            whitelisted="true"
+        else
+            whitelisted="false"
+        fi
+
+        if is_net_whitelisted "$pkg"; then
+            net_whitelisted="true"
+        else
+            net_whitelisted="false"
+        fi
+
+        echo "    { \"package\": \"$pkg\", \"has_overlay\": $has_overlay, \"whitelisted\": $whitelisted, \"enabled\": $enabled, \"net_whitelisted\": $net_whitelisted }"
     done
 
     echo "  ]"
@@ -115,6 +159,57 @@ elif [ "$ACTION" = "toggle" ] && [ -n "$PACKAGE" ]; then
         echo "{ \"status\": \"success\", \"package\": \"$PACKAGE\", \"action\": \"$status\" }"
     else
         echo "{ \"status\": \"error\", \"message\": \"Cannot modify system default packages\" }"
+    fi
+elif [ "$ACTION" = "net_toggle" ] && [ -n "$PACKAGE" ]; then
+    if grep -q "^$PACKAGE$" "$NET_WHITELIST_FILE" 2>/dev/null; then
+        grep -v "^$PACKAGE$" "$NET_WHITELIST_FILE" > "${NET_WHITELIST_FILE}.tmp"
+        mv "${NET_WHITELIST_FILE}.tmp" "$NET_WHITELIST_FILE"
+        status="removed"
+    else
+        echo "$PACKAGE" >> "$NET_WHITELIST_FILE"
+        status="added"
+    fi
+    if [ -f "$MODDIR/net_firewall.sh" ]; then
+        . "$MODDIR/net_firewall.sh"
+        if [ "$(should_lock_net)" = "1" ]; then
+            apply_net_lock
+        fi
+    fi
+    echo "{ \"status\": \"success\", \"package\": \"$PACKAGE\", \"action\": \"$status\" }"
+elif [ "$ACTION" = "net_status" ]; then
+    if [ -f "$MODDIR/net_firewall.sh" ]; then
+        . "$MODDIR/net_firewall.sh"
+        read_net_conf
+        locked=$(should_lock_net)
+        now_hm=$(date +%H:%M)
+        echo "{ \"status\": \"success\", \"mode\": \"$NET_MODE\", \"start\": \"$NET_START\", \"end\": \"$NET_END\", \"locked\": $([ "$locked" = "1" ] && echo "true" || echo "false"), \"current_time\": \"$now_hm\" }"
+    else
+        echo "{ \"status\": \"error\", \"message\": \"net_firewall.sh not found\" }"
+    fi
+elif [ "$ACTION" = "net_set" ]; then
+    if [ -f "$MODDIR/net_firewall.sh" ]; then
+        . "$MODDIR/net_firewall.sh"
+        read_net_conf
+        case "$NET_MODE_PARAM" in
+            AUTO|LOCK|OFF) NET_MODE="$NET_MODE_PARAM" ;;
+        esac
+        if echo "$NET_START_PARAM" | grep -qE "^([01][0-9]|2[0-3]):[0-5][0-9]$"; then
+            NET_START="$NET_START_PARAM"
+        fi
+        if echo "$NET_END_PARAM" | grep -qE "^([01][0-9]|2[0-3]):[0-5][0-9]$"; then
+            NET_END="$NET_END_PARAM"
+        fi
+        cat <<EOF > "$NET_CONF"
+NET_MODE=$NET_MODE
+NET_START=$NET_START
+NET_END=$NET_END
+EOF
+        sync_net_firewall
+        locked=$(should_lock_net)
+        now_hm=$(date +%H:%M)
+        echo "{ \"status\": \"success\", \"mode\": \"$NET_MODE\", \"start\": \"$NET_START\", \"end\": \"$NET_END\", \"locked\": $([ "$locked" = "1" ] && echo "true" || echo "false"), \"current_time\": \"$now_hm\" }"
+    else
+        echo "{ \"status\": \"error\", \"message\": \"net_firewall.sh not found\" }"
     fi
 else
     echo "{ \"status\": \"error\", \"message\": \"Invalid action or missing parameters\" }"

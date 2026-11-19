@@ -19,8 +19,18 @@ for pkg in $packages; do
     appops set "$pkg" 10021 default >/dev/null 2>&1
 done
 
-# 4. Clean up persistent files
+# 4. Remove root internet firewall rules if active
+MODDIR=$(dirname "$0")
+if [ -f "$MODDIR/net_firewall.sh" ]; then
+    . "$MODDIR/net_firewall.sh"
+    remove_net_lock
+fi
+
+# 5. Clean up persistent files
 rm -f /data/adb/familylock_state
 rm -f /data/adb/familylock_whitelist.txt
+rm -f /data/adb/familylock_net.conf
+rm -f /data/adb/familylock_net_active
+rm -f /data/adb/familylock_net_whitelist.txt
 
 log -t FamilyLockModule "Module uninstalled. Web UI stopped, notification bubbles restored, AppOps reset, and persistent configs cleaned up."

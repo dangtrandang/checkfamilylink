@@ -32,12 +32,18 @@ if [ -d "$MODDIR/webroot" ]; then
     log -t "$TAG" "Starting Web UI server on port 8080..."
     # Ensure correct permissions for the webroot and cgi-bin
     chmod -R 755 "$MODDIR/webroot"
+    [ -f "$MODDIR/net_firewall.sh" ] && chmod 755 "$MODDIR/net_firewall.sh"
     # Kill any existing server on port 8080 to prevent conflicts
     pkill -f "httpd -p 8080" >/dev/null 2>&1
     # Start server
     $BUSYBOX httpd -p 8080 -h "$MODDIR/webroot" >/dev/null 2>&1
 else
     log -t "$TAG" "Warning: webroot not found at $MODDIR/webroot"
+fi
+
+if [ -f "$MODDIR/net_firewall.sh" ]; then
+    . "$MODDIR/net_firewall.sh"
+    sync_net_firewall
 fi
 
 # Permanent Bubble Block: Disable notification bubbles globally on boot
@@ -82,6 +88,11 @@ done
     while true; do
         sleep 5
         
+        if [ -f "$MODDIR/net_firewall.sh" ]; then
+            . "$MODDIR/net_firewall.sh"
+            sync_net_firewall
+        fi
+
         # Read whitelist
         EXCLUDED_PACKAGES="com.google.android.gms com.google.android.apps.kids.familylinkhelper com.miui.home com.familylock.module com.android.vending com.google.android.gsf"
         WHITELIST_FILE="/data/adb/familylock_whitelist.txt"

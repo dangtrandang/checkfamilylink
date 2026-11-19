@@ -1,6 +1,6 @@
 id=familylink-cleanup
 name=Family Link Lock Cleanup
-version=v1.1.0
-versionCode=110
+version=v1.2.0
+versionCode=120
 author=Antigravity
-description=Password-protected web panel at port 8080 to monitor and toggle overlay permissions (SYSTEM_ALERT_WINDOW) for apps, with a 5s enforcer loop.
+description=Password-protected web panel (port 8080) with Root Internet Firewall (iptables schedule), Action button launcher, and per-app Overlay/Net controls.

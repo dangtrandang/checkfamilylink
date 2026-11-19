@@ -36,7 +36,7 @@
             color: var(--text-primary);
             font-family: var(--font-family);
             min-height: 100vh;
-            padding: 24px 16px;
+            padding: 60px 16px 24px 16px;
             display: flex;
             justify-content: center;
         }
@@ -288,6 +288,10 @@
             z-index: 1000;
             display: flex;
             align-items: center;
+            justify-content: center;
+            text-align: center;
+            max-width: 90vw;
+            width: max-content;
             gap: 8px;
         }
 
@@ -300,6 +304,146 @@
             padding: 40px 20px;
             color: var(--text-secondary);
             font-size: 14px;
+        }
+
+        .net-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        }
+
+        .net-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .net-title {
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            max-width: 90vw;
+            width: max-content;
+            gap: 8px;
+        }
+
+        .net-badge {
+            font-size: 11px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .net-badge.open {
+            background-color: rgba(16, 185, 129, 0.15);
+            color: var(--success-color);
+        }
+
+        .net-badge.locked {
+            background-color: rgba(239, 68, 68, 0.15);
+            color: var(--danger-color);
+        }
+
+        .mode-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .mode-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 8px 6px;
+            border-radius: 9px;
+            font-family: var(--font-family);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .mode-btn.active-off {
+            background-color: rgba(16, 185, 129, 0.2);
+            color: var(--success-color);
+            font-weight: 600;
+        }
+
+        .mode-btn.active-auto {
+            background-color: rgba(59, 130, 246, 0.22);
+            color: #60a5fa;
+            font-weight: 600;
+        }
+
+        .mode-btn.active-lock {
+            background-color: rgba(239, 68, 68, 0.22);
+            color: var(--danger-color);
+            font-weight: 600;
+        }
+
+        .schedule-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .time-field {
+            flex: 1;
+            min-width: 105px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .time-field input[type="time"] {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: var(--font-family);
+            font-size: 13px;
+            font-weight: 600;
+            outline: none;
+            width: 100%;
+            color-scheme: dark;
+        }
+
+        .save-btn {
+            background-color: var(--accent-color);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-family: var(--font-family);
+            font-size: 13px;
+            font-weight: 600;
+            padding: 9px 14px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .save-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
         }
     </style>
 </head>
@@ -326,8 +470,34 @@
     <div class="container">
         <header>
             <h1>Family Lock Cleanup</h1>
-            <p class="subtitle">Magisk Module Whitelist Control Panel</p>
+            <p class="subtitle">Magisk Module Control Panel • <span id="mod-version">v1.2.0</span></p>
         </header>
+
+        <section class="net-card" id="net-card">
+            <div class="net-header">
+                <div class="net-title">
+                    <span>🛡️ Internet Firewall</span>
+                    <span id="net-clock" style="font-size: 11px; color: var(--text-secondary); font-weight: 400;"></span>
+                </div>
+                <span id="net-badge" class="net-badge open">🟢 Open</span>
+            </div>
+            <div class="mode-group">
+                <button type="button" class="mode-btn" id="mode-off" onclick="setNetMode('OFF')">Unlock</button>
+                <button type="button" class="mode-btn" id="mode-auto" onclick="setNetMode('AUTO')">Auto Schedule</button>
+                <button type="button" class="mode-btn" id="mode-lock" onclick="setNetMode('LOCK')">Lock Now</button>
+            </div>
+            <div class="schedule-row">
+                <label class="time-field">
+                    <span>From</span>
+                    <input type="time" id="net-start" value="22:00">
+                </label>
+                <label class="time-field">
+                    <span>To</span>
+                    <input type="time" id="net-end" value="06:00">
+                </label>
+                <button type="button" class="save-btn" id="net-save-btn" onclick="saveNetSchedule()">Save</button>
+            </div>
+        </section>
 
         <div class="search-box">
             <svg viewBox="0 0 24 24">
@@ -429,8 +599,11 @@
                 if (data.status === 'success') {
                     resetActiveTimer(); // Initialize timer
                     authOverlay.style.display = 'none';
+                    if (data.version) document.getElementById('mod-version').textContent = data.version;
                     allApps = data.apps;
                     renderApps(allApps);
+                    fetchNetStatus();
+                    fetchNetStatus();
                 } else {
                     // Stored password was invalid, clear and show overlay
                     sessionStorage.removeItem('familylock_pw');
@@ -461,8 +634,10 @@
                     sessionStorage.setItem('familylock_pw', pw);
                     sessionStorage.setItem('familylock_last_active', Date.now().toString());
                     authOverlay.style.display = 'none';
+                    if (data.version) document.getElementById('mod-version').textContent = data.version;
                     allApps = data.apps;
                     renderApps(allApps);
+                    fetchNetStatus();
                 } else {
                     authError.style.display = 'block';
                     passwordInput.value = '';
@@ -503,7 +678,7 @@
             appContainer.innerHTML = '';
             
             if (apps.length === 0) {
-                appContainer.innerHTML = '<div class="empty-state">No apps requesting overlay permission found.</div>';
+                appContainer.innerHTML = '<div class="empty-state">No third-party apps found.</div>';
                 return;
             }
 
@@ -511,9 +686,38 @@
                 const label = getAppLabel(app.package);
                 const letter = label.charAt(0);
                 
-                const statusBadge = app.enabled 
-                    ? `<span style="font-size: 11px; padding: 2px 8px; border-radius: 20px; background-color: rgba(16, 185, 129, 0.15); color: var(--success-color); font-weight: 600; margin-top: 4px; display: inline-block; width: fit-content;">🟢 Active</span>` 
-                    : `<span style="font-size: 11px; padding: 2px 8px; border-radius: 20px; background-color: rgba(239, 68, 68, 0.15); color: var(--danger-color); font-weight: 600; margin-top: 4px; display: inline-block; width: fit-content;">🔴 Blocked</span>`;
+                const overlayTag = app.has_overlay
+                    ? `<span style="font-size: 11px; padding: 2px 8px; border-radius: 20px; background-color: rgba(59, 130, 246, 0.16); color: #60a5fa; font-weight: 600;">🪟 Overlay</span>`
+                    : '';
+
+                const statusBadge = app.has_overlay
+                    ? (app.enabled
+                        ? `<span style="font-size: 11px; padding: 2px 8px; border-radius: 20px; background-color: rgba(16, 185, 129, 0.15); color: var(--success-color); font-weight: 600;">🟢 Active</span>`
+                        : `<span style="font-size: 11px; padding: 2px 8px; border-radius: 20px; background-color: rgba(239, 68, 68, 0.15); color: var(--danger-color); font-weight: 600;">🔴 Blocked</span>`)
+                    : '';
+
+                const netBadge = app.net_whitelisted
+                    ? `<span style="font-size: 11px; padding: 2px 8px; border-radius: 20px; background-color: rgba(16, 185, 129, 0.15); color: var(--success-color); font-weight: 600;">🌐 Net Allowed</span>`
+                    : '';
+
+                const overlaySwitch = app.has_overlay
+                    ? `<div style="display: flex; flex-direction: column; align-items: center; gap: 3px;">
+                            <span style="font-size: 10px; color: var(--text-secondary);">Overlay</span>
+                            <label class="switch" title="Allow/Block overlay capability">
+                                <input type="checkbox" ${app.whitelisted ? 'checked' : ''} onchange="toggleApp('${app.package}', this)">
+                                <span class="slider"></span>
+                            </label>
+                       </div>`
+                    : '';
+
+                const netSwitch = `
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 3px;">
+                        <span style="font-size: 10px; color: var(--text-secondary);">Net</span>
+                        <label class="switch" title="Allow internet even when Firewall is locked">
+                            <input type="checkbox" ${app.net_whitelisted ? 'checked' : ''} onchange="toggleNetApp('${app.package}', this)">
+                            <span class="slider"></span>
+                        </label>
+                    </div>`;
 
                 const item = document.createElement('div');
                 item.className = 'app-item';
@@ -523,13 +727,15 @@
                         <div class="app-details">
                             <span class="app-name">${label}</span>
                             <span class="app-package">${app.package}</span>
-                            ${statusBadge}
+                            <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;">
+                                ${overlayTag}${statusBadge}${netBadge}
+                            </div>
                         </div>
                     </div>
-                    <label class="switch" title="Allow/Block overlay capability">
-                        <input type="checkbox" ${app.whitelisted ? 'checked' : ''} onchange="toggleApp('${app.package}', this)">
-                        <span class="slider"></span>
-                    </label>
+                    <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
+                        ${netSwitch}
+                        ${overlaySwitch}
+                    </div>
                 `;
                 appContainer.appendChild(item);
             });
@@ -540,6 +746,7 @@
             const query = e.target.value.toLowerCase();
             const filtered = allApps.filter(app => {
                 const label = getAppLabel(app.package).toLowerCase();
+                if (query === 'overlay') return app.has_overlay;
                 return label.includes(query) || app.package.toLowerCase().includes(query);
             });
             renderApps(filtered);
@@ -558,7 +765,11 @@
                     if (app) {
                         app.whitelisted = (data.action === 'added');
                     }
-                    showToast(`${getAppLabel(packageName)} ${data.action === 'added' ? 'allowed overlay' : 'blocked overlay'}`);
+                    showToast(
+                        data.action === 'added'
+                            ? `🪟 Đã CHO PHÉP ${getAppLabel(packageName)} vẽ đè (Overlay)`
+                            : `🔴 Đã CHẶN ${getAppLabel(packageName)} vẽ đè (Overlay)`
+                    );
                     // Trigger a delayed fetch to let the system AppOps state update and refresh the UI badges
                     setTimeout(fetchApps, 500);
                 } else {
@@ -574,16 +785,136 @@
             }
         }
 
+        async function toggleNetApp(packageName, checkbox) {
+            checkbox.disabled = true;
+            const pw = getStoredPassword();
+            try {
+                const response = await fetch(`/cgi-bin/api.sh?action=net_toggle&package=${packageName}&pw=${encodeURIComponent(pw)}`);
+                const data = await response.json();
+                if (data.status === 'success') {
+                    const app = allApps.find(a => a.package === packageName);
+                    if (app) {
+                        app.net_whitelisted = (data.action === 'added');
+                    }
+                    showToast(
+                        data.action === 'added'
+                            ? `🌐 Đã CHO PHÉP ${getAppLabel(packageName)} dùng Internet`
+                            : `🚫 Đã CHẶN ${getAppLabel(packageName)} dùng Internet khi khóa mạng`
+                    );
+                    renderApps(allApps.filter(a => {
+                        const q = searchInput.value.toLowerCase();
+                        if (!q) return true;
+                        if (q === 'overlay') return a.has_overlay;
+                        return getAppLabel(a.package).toLowerCase().includes(q) || a.package.toLowerCase().includes(q);
+                    }));
+                } else {
+                    checkbox.checked = !checkbox.checked;
+                    showToast(data.message || 'Error updating net whitelist.');
+                }
+            } catch (err) {
+                console.error(err);
+                checkbox.checked = !checkbox.checked;
+                showToast('Failed to connect to system API.');
+            } finally {
+                checkbox.disabled = false;
+            }
+        }
+
+        let toastTimer = null;
         function showToast(message) {
+            if (toastTimer) clearTimeout(toastTimer);
             toast.textContent = message;
             toast.classList.add('show');
-            setTimeout(() => {
+            toastTimer = setTimeout(() => {
                 toast.classList.remove('show');
-            }, 2500);
+            }, 3000);
         }
 
         function showError(msg) {
             appContainer.innerHTML = `<div class="empty-state" style="color:#ef4444;">${msg}</div>`;
+        }
+
+        // --- Internet Firewall Controls ---
+        let currentNetMode = 'OFF';
+
+        function renderNetStatus(data) {
+            currentNetMode = data.mode || 'OFF';
+            const badge = document.getElementById('net-badge');
+            const clock = document.getElementById('net-clock');
+            const startEl = document.getElementById('net-start');
+            const endEl = document.getElementById('net-end');
+
+            if (data.current_time) {
+                clock.textContent = `(${data.current_time})`;
+            }
+            if (data.start) startEl.value = data.start;
+            if (data.end) endEl.value = data.end;
+
+            if (data.locked) {
+                badge.className = 'net-badge locked';
+                badge.textContent = '🔴 Locked (Family Only)';
+            } else {
+                badge.className = 'net-badge open';
+                badge.textContent = '🟢 Network Open';
+            }
+
+            document.getElementById('mode-off').className = 'mode-btn' + (currentNetMode === 'OFF' ? ' active-off' : '');
+            document.getElementById('mode-auto').className = 'mode-btn' + (currentNetMode === 'AUTO' ? ' active-auto' : '');
+            document.getElementById('mode-lock').className = 'mode-btn' + (currentNetMode === 'LOCK' ? ' active-lock' : '');
+        }
+
+        async function fetchNetStatus() {
+            const pw = getStoredPassword();
+            if (!pw) return;
+            try {
+                const res = await fetch(`/cgi-bin/api.sh?action=net_status&pw=${encodeURIComponent(pw)}`);
+                const data = await res.json();
+                if (data.status === 'success') {
+                    renderNetStatus(data);
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function updateNetConfig(mode, start, end, toastMsg) {
+            const pw = getStoredPassword();
+            if (!pw) return;
+            const saveBtn = document.getElementById('net-save-btn');
+            saveBtn.disabled = true;
+            try {
+                const url = `/cgi-bin/api.sh?action=net_set&mode=${encodeURIComponent(mode)}&start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}&pw=${encodeURIComponent(pw)}`;
+                const res = await fetch(url);
+                const data = await res.json();
+                if (data.status === 'success') {
+                    renderNetStatus(data);
+                    showToast(toastMsg);
+                } else {
+                    showToast(data.message || 'Failed to update firewall.');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Failed to connect to system API.');
+            } finally {
+                saveBtn.disabled = false;
+            }
+        }
+
+        function setNetMode(mode) {
+            const start = document.getElementById('net-start').value || '22:00';
+            const end = document.getElementById('net-end').value || '06:00';
+            const labels = {
+                OFF: '🟢 Đã TẮT khóa mạng — Internet mở bình thường',
+                AUTO: `🕒 Đã BẬT hẹn giờ khóa mạng (${start} → ${end})`,
+                LOCK: '🔴 Đã BẬT khóa mạng — Chỉ Family Link được dùng Internet'
+            };
+            updateNetConfig(mode, start, end, labels[mode] || 'Đã cập nhật tường lửa');
+        }
+
+        function saveNetSchedule() {
+            const start = document.getElementById('net-start').value || '22:00';
+            const end = document.getElementById('net-end').value || '06:00';
+            updateNetConfig('AUTO', start, end, `🕒 Đã lưu lịch khóa mạng: ${start} → ${end}`);
         }
 
         // Load data on start
