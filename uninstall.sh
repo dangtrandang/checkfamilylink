@@ -17,6 +17,9 @@ for pkg in $packages; do
     appops set "$pkg" SYSTEM_ALERT_WINDOW default >/dev/null 2>&1
     appops set "$pkg" 10020 default >/dev/null 2>&1
     appops set "$pkg" 10021 default >/dev/null 2>&1
+    appops set "$pkg" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
+    appops set "$pkg" RUN_IN_BACKGROUND default >/dev/null 2>&1
+    appops set "$pkg" START_FOREGROUND default >/dev/null 2>&1
 done
 
 # 4. Remove root internet firewall rules if active
@@ -32,5 +35,6 @@ rm -f /data/adb/familylock_whitelist.txt
 rm -f /data/adb/familylock_net.conf
 rm -f /data/adb/familylock_net_active
 rm -f /data/adb/familylock_net_whitelist.txt
+rm -f /data/adb/familylock_bg_block.txt
 
 log -t FamilyLockModule "Module uninstalled. Web UI stopped, notification bubbles restored, AppOps reset, and persistent configs cleaned up."

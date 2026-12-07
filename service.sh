@@ -33,6 +33,8 @@ if [ -d "$MODDIR/webroot" ]; then
     # Ensure correct permissions for the webroot and cgi-bin
     chmod -R 755 "$MODDIR/webroot"
     [ -f "$MODDIR/net_firewall.sh" ] && chmod 755 "$MODDIR/net_firewall.sh"
+    [ -f "$MODDIR/fl_monitor.sh" ] && chmod 755 "$MODDIR/fl_monitor.sh"
+    [ -f "$MODDIR/fl_reader.dex" ] && chmod 644 "$MODDIR/fl_reader.dex"
     # Kill any existing server on port 8080 to prevent conflicts
     pkill -f "httpd -p 8080" >/dev/null 2>&1
     # Start server
@@ -46,9 +48,41 @@ if [ -f "$MODDIR/net_firewall.sh" ]; then
     sync_net_firewall
 fi
 
+if [ -f "$MODDIR/fl_monitor.sh" ]; then
+    . "$MODDIR/fl_monitor.sh"
+    read_webhook_conf
+    scan_familylink_policy force >/dev/null 2>&1 &
+fi
+
 # Permanent Bubble Block: Disable notification bubbles globally on boot
 log -t "$TAG" "Disabling notification bubbles globally..."
 settings put secure notification_bubbles 0 >/dev/null 2>&1
+
+BG_BLOCK_FILE="/data/adb/familylock_bg_block.txt"
+if [ ! -f "$BG_BLOCK_FILE" ]; then
+    echo "com.spotify.music" > "$BG_BLOCK_FILE"
+fi
+
+is_pkg_running() {
+    pidof "$1" >/dev/null 2>&1 && return 0
+    ps -A -o ARGS 2>/dev/null | grep -q "^$1$" && return 0
+    return 1
+}
+
+enforce_bg_appops() {
+    appops set "$1" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1
+    appops set "$1" RUN_IN_BACKGROUND ignore >/dev/null 2>&1
+    appops set "$1" START_FOREGROUND ignore >/dev/null 2>&1
+}
+
+if [ -f "$BG_BLOCK_FILE" ]; then
+    while read -r bpkg; do
+        bpkg=$(echo "$bpkg" | tr -d '\r\n ')
+        [ -z "$bpkg" ] && continue
+        echo "$bpkg" | grep -q "^#" && continue
+        enforce_bg_appops "$bpkg"
+    done < "$BG_BLOCK_FILE"
+fi
 
 log -t "$TAG" "Initializing AppOps overlay restrictions..."
 EXCLUDED_PACKAGES="com.google.android.gms com.google.android.apps.kids.familylinkhelper com.miui.home com.familylock.module com.android.vending com.google.android.gsf"
@@ -85,8 +119,17 @@ done
 
 # Start background overlay/popup enforcer loop to prevent users/apps from manually granting/enabling overlay permissions
 (
+    mon_tick=0
     while true; do
         sleep 5
+        mon_tick=$((mon_tick + 1))
+
+        if [ "$mon_tick" -ge 12 ]; then
+            mon_tick=0
+            if [ -f "$MODDIR/fl_monitor.sh" ]; then
+                ( . "$MODDIR/fl_monitor.sh"; scan_familylink_policy ) >/dev/null 2>&1 &
+            fi
+        fi
         
         if [ -f "$MODDIR/net_firewall.sh" ]; then
             . "$MODDIR/net_firewall.sh"
@@ -138,5 +181,62 @@ done
                 fi
             fi
         done
+
+        # --- Family Link Lock & Background/Widget Media Enforcer ---
+        fg_act=$(dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|topResumedActivity|ResumedActivity")
+        fg_win=$(dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp")
+        fg_all="$fg_act $fg_win"
+
+        is_fl_locked=false
+        if echo "$fg_all" | grep -qE "com\.google\.android\.apps\.kids\.familylinkhelper|com\.google\.android\.gms\.kids"; then
+            is_fl_locked=true
+        fi
+
+        is_screen_off=false
+        if dumpsys power 2>/dev/null | grep -qE "mWakefulness=(Asleep|Dozing)"; then
+            is_screen_off=true
+        fi
+
+        # 1. When Family Link lockscreen is active, stop Spotify and any active 3rd-party media sessions
+        if [ "$is_fl_locked" = true ]; then
+            if is_pkg_running "com.spotify.music"; then
+                log -t "$TAG" "Family Link locked: force-stopping com.spotify.music"
+                am force-stop "com.spotify.music" >/dev/null 2>&1
+            fi
+            media_pkgs=$(dumpsys media_session 2>/dev/null | grep -oE "package=[a-zA-Z0-9._]+" | cut -d= -f2 | sort -u)
+            for mpkg in $media_pkgs; do
+                [ -z "$mpkg" ] && continue
+                if pm path "$mpkg" 2>/dev/null | grep -q "^package:/data/"; then
+                    is_excl=false
+                    for expkg in $EXCLUDED_PACKAGES; do
+                        [ "$mpkg" = "$expkg" ] && is_excl=true && break
+                    done
+                    if [ "$is_excl" = false ] && is_pkg_running "$mpkg"; then
+                        log -t "$TAG" "Family Link locked: force-stopping active media app $mpkg"
+                        am force-stop "$mpkg" >/dev/null 2>&1
+                    fi
+                fi
+            done
+        fi
+
+        # 2. Enforce foreground-only execution for BG-blocked apps (blocks widget/background playback)
+        if [ -f "$BG_BLOCK_FILE" ]; then
+            while read -r bpkg; do
+                bpkg=$(echo "$bpkg" | tr -d '\r\n ')
+                [ -z "$bpkg" ] && continue
+                echo "$bpkg" | grep -q "^#" && continue
+
+                enforce_bg_appops "$bpkg"
+                if is_pkg_running "$bpkg"; then
+                    if [ "$is_fl_locked" = true ] || [ "$is_screen_off" = true ] || ! echo "$fg_all" | grep -q "$bpkg"; then
+                        log -t "$TAG" "BG/Widget block: force-stopping $bpkg"
+                        am force-stop "$bpkg" >/dev/null 2>&1
+                    elif dumpsys package "$bpkg" 2>/dev/null | grep -q "suspended=true"; then
+                        log -t "$TAG" "Package suspended by Family Link: force-stopping $bpkg"
+                        am force-stop "$bpkg" >/dev/null 2>&1
+                    fi
+                fi
+            done < "$BG_BLOCK_FILE"
+        fi
     done
 ) &

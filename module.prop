@@ -1,6 +1,6 @@
 id=familylink-cleanup
 name=Family Link Lock Cleanup
-version=v1.2.0
-versionCode=120
+version=v1.3.0
+versionCode=130
 author=Antigravity
-description=Password-protected web panel (port 8080) with Root Internet Firewall (iptables schedule), Action button launcher, and per-app Overlay/Net controls.
+description=Web UI: http://127.0.0.1:8080 (hoac http://<IP-WiFi>:8080, bam Action trong Magisk) | Pass: meocon0301 | Family Link Monitor (Gmail alert + lich su Cu/Moi), Firewall, Overlay/Bg control.

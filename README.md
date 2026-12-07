@@ -1,6 +1,9 @@
-# Magisk Module: Family Link Lock Cleanup (v1.2.0)
+# Magisk Module: Family Link Lock Cleanup (v1.3.0)
 
-Đây là một Magisk Module hoàn chỉnh dành cho các thiết bị Android đã root (đặc biệt tương thích tốt với MIUI/HyperOS), nhằm ngăn chặn trẻ lách luật của Google Family Link bằng cửa sổ nổi/bong bóng chat (overlay) và bổ sung **Tường lửa Internet cấp Root (Root Internet Firewall)** theo lịch giờ.
+Đây là một Magisk Module hoàn chỉnh dành cho các thiết bị Android đã root (đặc biệt tương thích tốt với MIUI/HyperOS), giúp phụ huynh giám sát & khóa chặt các kẽ hở quanh Google Family Link:
+- Chặn trẻ lách luật bằng cửa sổ nổi / bong bóng chat (`SYSTEM_ALERT_WINDOW`) và chạy ngầm / widget (`Bg Block`).
+- **Tường lửa Internet cấp Root (Root Internet Firewall)** theo lịch giờ (`iptables` + `ip6tables`).
+- **Family Link Policy Monitor & Cảnh báo Gmail**: Tự động đọc database gốc `kids_supervision` mỗi 60 giây, phát hiện mọi thay đổi giới hạn thời gian (gỡ giới hạn, đổi phút, thêm *Luôn cho phép*, đổi tổng giờ/ngày), lưu lịch sử **Cũ → Mới** và gửi email cảnh báo Tiếng Việt tức thì qua Google Apps Script Webhook.
 
 ---
 
@@ -9,22 +12,33 @@
 - **Khởi động tự động & Nút Action trên Magisk**:
   - Tự khởi động ngầm sau khi thiết bị boot hoàn tất dưới quyền root.
   - Hỗ trợ nút **Action** (`action.sh`) ngay trong ứng dụng Magisk để bật web server (nếu chưa chạy) và mở thẳng trang quản trị `http://127.0.0.1:8080/`.
-- **Trang quản trị Web UI bảo mật**: Chạy `busybox httpd` tại cổng `8080`.
-  - Yêu cầu mật khẩu truy cập: **`meocon0301`** (tự khóa sau 30 giây không thao tác).
-  - Thông báo Toast tiếng Việt trực quan mỗi khi bật/tắt quyền mạng, quyền vẽ đè hoặc chế độ tường lửa.
-- **Root Internet Firewall (`iptables` + `ip6tables`)**:
+- **Trang quản trị Web UI bảo mật (Port `8080`)**:
+  - Chạy `busybox httpd` tại cổng `8080`, truy cập trực tiếp trên máy con (`http://127.0.0.1:8080`) hoặc từ máy tính/điện thoại khác cùng Wi-Fi (`http://<IP-WiFi-máy-con>:8080`).
+  - Mật khẩu truy cập: **`meocon0301`** (tự khóa sau 30 giây không thao tác).
+  - Thông báo Toast tiếng Việt trực quan cho mọi thao tác.
+- **📊 Family Link Policy Monitor & Cảnh báo Gmail (`fl_monitor.sh` + `fl_reader.dex`)**:
+  - Đọc trực tiếp database `/data/data/com.google.android.gms/databases/kids_supervision` (hỗ trợ WAL mode) bằng `fl_reader.dex` (~6.6 KB chạy trên `app_process` gốc của Android, không cần cài thêm `sqlite3`).
+  - **Lấy tên ứng dụng động 100%** từ `PackageManager` trên máy con (ví dụ: *Zalo*, *PLAY TOGETHER VNG*, *ibisPaint X*, *Thư viện*...).
+  - Chỉ đọc DB khi file thực sự thay đổi (`stat` check mỗi 60 giây — gần như 0% CPU/pin).
+  - Phát hiện và ghi log lịch sử **Cũ → Mới** cho:
+    - `🔴 Gỡ giới hạn` / `🔴 Thêm Luôn cho phép`
+    - `🟡 Đổi giới hạn` / `🟡 Đổi tổng giờ/ngày`
+    - `🟢 Thêm giới hạn` / `🟢 Bỏ Luôn cho phép`
+  - Tự động gửi email HTML bảng 3 cột (**Ứng dụng / Mục | Cũ | Mới**) Tiếng Việt có dấu về Gmail thông qua Google Apps Script Webhook (không lưu mật khẩu Gmail trên máy con).
+  - Trên Web UI có 3 tab: **⏱️ Giới hạn** (kèm số phút đã dùng hôm nay & nút **🔄 Quét DB**), **📜 Cũ → Mới** (timeline lịch sử thay đổi), và **📧 Gmail** (cấu hình Webhook URL + nút **📧 Gửi mail test**).
+- **🛡️ Root Internet Firewall (`iptables` + `ip6tables`)**:
   - 3 chế độ điều khiển ngay trên Web UI: **Unlock** (Mở mạng), **Auto Schedule** (Tự khóa theo khung giờ `From` → `To`, hỗ trợ qua đêm như `22:00` → `06:00`), và **Lock Now** (Khóa cứng ngay lập tức).
   - Khi khóa: chặn toàn bộ kết nối mạng (Wi-Fi, 4G/5G, IPv4, IPv6 và phát Wi-Fi Hotspot) của các ứng dụng (`UID >= 10000`), **chỉ cho phép**:
     - `localhost` (`lo`) để truy cập Web UI.
     - Hệ thống lõi (`UID 0–9999`).
     - **Family Link & Google Services** (`familylinkhelper`, `gms`, `gsf`, `captiveportallogin`, `wellbeing`, `vending`, `ext.services`, `configupdater`) để phụ huynh vẫn gửi lệnh khóa/mở khóa từ xa bình thường.
-    - Các ứng dụng được gạt công tắc **Net** cho phép riêng (lưu tại `/data/adb/familylock_net_whitelist.txt`).
-- **Quản lý toàn bộ ứng dụng (Net & Overlay)**:
-  - Tự động quét **tất cả ứng dụng bên thứ 3**, gắn nhãn **`🪟 Overlay`** + trạng thái `🟢 Active` / `🔴 Blocked` cho những app có yêu cầu quyền vẽ đè (`SYSTEM_ALERT_WINDOW`).
-  - Mỗi app có công tắc **Net** (cho phép Internet khi Firewall đang khóa) và công tắc **Overlay** (nếu app có quyền vẽ đè). Gõ `overlay` vào ô tìm kiếm để lọc nhanh các app có Overlay.
+    - Các ứng dụng được gạt công tắc **Net** cho phép riêng.
+- **Quản lý ứng dụng toàn diện (Bg Block, Net & Overlay)**:
+  - Tự động quét tất cả ứng dụng bên thứ 3, hỗ trợ công tắc **Bg Block** (chặn chạy ngầm/widget), **Net** (cho phép Internet khi khóa mạng) và **Overlay** (chặn/cho phép vẽ đè cửa sổ nổi).
+  - Gõ `overlay` hoặc `bg` vào ô tìm kiếm để lọc nhanh.
 - **Giám sát thời gian thực (Real-time Enforcer)**:
-  - Vòng lặp ngầm mỗi **5 giây** tự động đồng bộ trạng thái Firewall theo lịch, thu hồi quyền vẽ đè (`ignore`) và `force-stop` các app không nằm trong whitelist nếu trẻ tự ý bật lại.
-- **Gỡ cài đặt sạch sẽ**: Khi gỡ module qua Magisk, `uninstall.sh` tự động gỡ bỏ các rule `FL_NET_LOCK` / `FL_NET_LOCK_FWD`, khôi phục AppOps về mặc định và xóa toàn bộ file cấu hình tạm.
+  - Vòng lặp ngầm mỗi **5 giây** tự động đồng bộ Firewall theo lịch, thu hồi quyền vẽ đè (`ignore`), chặn phát nhạc/media chạy ngầm khi Family Link khóa máy, và quét thay đổi DB Family Link mỗi **60 giây**.
+- **Gỡ cài đặt sạch sẽ**: Khi gỡ module qua Magisk, `uninstall.sh` tự động gỡ bỏ các rule `FL_NET_LOCK` / `FL_NET_LOCK_FWD`, khôi phục AppOps về mặc định và dọn dẹp cấu hình.
 
 ---
 
@@ -32,67 +46,65 @@
 
 ```text
 checkfamilylink/
-├── module.prop         # Thông tin module (v1.2.0)
-├── action.sh           # Nút Action trên Magisk: mở thẳng Web UI http://127.0.0.1:8080/
-├── net_firewall.sh     # Tường lửa iptables/ip6tables & kiểm tra lịch khóa mạng
-├── service.sh          # Khởi động Web Server và vòng lặp enforcer 5s (Overlay + Firewall)
-├── post-fs-data.sh     # Hook chạy sớm lúc boot (ghi log kiểm tra hệ thống)
-├── uninstall.sh        # Gỡ rule tường lửa, khôi phục AppOps và dọn dẹp cấu hình khi gỡ module
-├── cleanup.sh          # Script stub tương thích ngược
-├── unlock.sh           # Script stub tương thích ngược
+├── module.prop            # Thông tin module (v1.3.0) & hướng dẫn nhanh vào Web UI
+├── action.sh              # Nút Action trên Magisk: mở thẳng Web UI http://127.0.0.1:8080/
+├── net_firewall.sh        # Tường lửa iptables/ip6tables & kiểm tra lịch khóa mạng
+├── fl_monitor.sh          # Giám sát DB kids_supervision, tính diff Cũ->Mới & gửi Gmail Webhook
+├── fl_reader.dex          # Trình đọc SQLite + PackageManager label siêu nhẹ (~6.6 KB)
+├── google_apps_script.gs  # Mã nguồn Google Apps Script Webhook gửi email HTML Tiếng Việt
+├── service.sh             # Khởi động Web Server và vòng lặp enforcer (5s Overlay/Firewall, 60s Monitor)
+├── post-fs-data.sh        # Hook chạy sớm lúc boot (ghi log kiểm tra hệ thống)
+├── uninstall.sh           # Gỡ rule tường lửa, khôi phục AppOps và dọn dẹp cấu hình khi gỡ module
+├── cleanup.sh             # Script stub tương thích ngược
+├── unlock.sh              # Script stub tương thích ngược
+├── src/
+│   └── FlReader.java      # Source Java biên dịch ra fl_reader.dex
 ├── webroot/
-│   ├── index.html      # Giao diện Web UI Dark Mode (Firewall + danh sách app Net/Overlay)
+│   ├── index.html         # Giao diện Web UI Dark Mode (Firewall + Family Link Monitor + App Controls)
 │   └── cgi-bin/
-│       └── api.sh      # CGI API (quét app, bật/tắt Overlay, Net Whitelist, Firewall Schedule)
-└── README.md           # Tài liệu hướng dẫn sử dụng tiếng Việt này
+│       └── api.sh         # CGI API (app list, Overlay/Net/Bg toggles, Firewall, FL Monitor & Webhook)
+├── checkfamilylink.zip    # File ZIP đóng gói sẵn để flash trực tiếp qua Magisk
+└── README.md              # Tài liệu hướng dẫn sử dụng tiếng Việt này
 ```
 
 ---
 
-## Hướng dẫn sử dụng Giao diện quản trị (Web UI)
+## Hướng dẫn truy cập Web UI & Cấu hình Gmail Webhook
 
-Để cho phép hoặc cấm một ứng dụng (ví dụ: Zalo) sử dụng bong bóng chat / cửa sổ nổi:
+### 1. Truy cập Web UI (Port `8080`)
+- **Trên máy con**: Mở **Magisk → Mô-đun → bấm nút Action**, hoặc mở trình duyệt vào `http://127.0.0.1:8080`.
+- **Từ điện thoại phụ huynh / PC (cùng Wi-Fi)**: Mở `http://<IP-WiFi-máy-con>:8080` (nên đặt IP tĩnh DHCP Reservation trên Router cho máy con để dùng cố định 1 link).
+- Nhập mật khẩu: **`meocon0301`**.
 
-1. **Truy cập trang quản trị**:
-   Mở trình duyệt Chrome trên điện thoại của trẻ và truy cập địa chỉ: `http://localhost:8080`
-2. **Xác thực mật khẩu**:
-   Nhập mật khẩu truy cập: **`meocon0301`**
-3. **Quản lý ứng dụng**:
-   - Web UI sẽ hiển thị danh sách các app yêu cầu quyền vẽ đè.
-   - Gạt công tắc sang **Bật** (xanh) để đưa app đó vào Whitelist (Cho phép app sử dụng bong bóng chat/cửa sổ nổi bình thường).
-   - Gạt công tắc sang **Tắt** (xám) để cấm app sử dụng bong bóng chat/cửa sổ nổi. Tiến trình ngầm sẽ tự động khóa và tắt app nếu trẻ cố tình bật lại.
+### 2. Cấu hình Google Apps Script (Cảnh báo Gmail)
+1. Mở https://script.google.com bằng tài khoản Gmail nhận cảnh báo → **Dự án mới**.
+2. Dán toàn bộ nội dung file `google_apps_script.gs` vào trình soạn thảo → **Lưu**.
+3. Chọn **Triển khai (Deploy) → Tùy chọn triển khai mới → Ứng dụng web (Web app)**:
+   - *Thực thi dưới tên*: **Tôi (Me)**
+   - *Ai có quyền truy cập*: **Bất kỳ ai (Anyone)**
+4. Copy URL `https://script.google.com/macros/s/.../exec` → dán vào tab **📧 Gmail** trên Web UI → bấm **💾 Lưu cấu hình** → bấm **📧 Gửi mail test**.
+   *(Khi cập nhật code Apps Script sau này, vào **Quản lý các tùy chọn triển khai → Chỉnh sửa → chọn Phiên bản mới → Triển khai** để giữ nguyên URL cũ.)*
 
-*Cấu hình được lưu tại `/data/adb/`:*
-- *Overlay Whitelist: `/data/adb/familylock_whitelist.txt`*
-- *Internet Whitelist: `/data/adb/familylock_net_whitelist.txt`*
-- *Lịch Firewall: `/data/adb/familylock_net.conf`*
-
----
-
-## Hướng dẫn cập nhật file nhanh (Không cần Flash lại module)
-
-Khi bạn muốn cập nhật giao diện `index.html` hoặc API `api.sh` mà không muốn mất thời gian đóng gói ZIP và cài đặt lại từ đầu:
-
-1. Copy file từ máy tính vào thư mục tạm của điện thoại qua ADB:
-   ```bash
-   adb push webroot/index.html /data/local/tmp/index_new.html
-   adb push webroot/cgi-bin/api.sh /data/local/tmp/api_new.sh
-   ```
-2. Chạy lệnh copy đè vào thư mục module Magisk bằng quyền root:
-   ```bash
-   adb shell "/sbin/su -c 'cp /data/local/tmp/index_new.html /data/adb/modules/familylink-cleanup/webroot/index.html && cp /data/local/tmp/api_new.sh /data/adb/modules/familylink-cleanup/webroot/cgi-bin/api.sh && chmod 755 /data/adb/modules/familylink-cleanup/webroot/cgi-bin/api.sh'"
-   ```
-3. Mở Chrome trên điện thoại và **tải lại trang (Reload)**. Thay đổi sẽ có hiệu lực ngay lập tức.
+*Các file dữ liệu bền vững lưu tại `/data/adb/`:*
+- *Overlay Whitelist*: `/data/adb/familylock_whitelist.txt`
+- *Internet Whitelist*: `/data/adb/familylock_net_whitelist.txt`
+- *Background Block List*: `/data/adb/familylock_bg_block.txt`
+- *Lịch Firewall*: `/data/adb/familylock_net.conf`
+- *Cấu hình Gmail Webhook*: `/data/adb/familylock_webhook.conf`
+- *Snapshot & Lịch sử Family Link*: `/data/adb/familylock_policy_current.txt`, `/data/adb/familylock_policy_prev.txt`, `/data/adb/familylock_policy_history.log`, `/data/adb/familylock_app_labels.txt`
 
 ---
 
-## Hướng dẫn cài đặt thủ công lần đầu
+## Hướng dẫn cài đặt / cập nhật
 
-1. Nén toàn bộ thư mục `checkfamilylink` thành file ZIP (đảm bảo file `module.prop` nằm ở thư mục gốc của file ZIP):
-   ```bash
-   zip -r FamilyLinkLockCleanup.zip *
-   ```
-2. Sao chép file `FamilyLinkLockCleanup.zip` vào điện thoại.
-3. Mở ứng dụng **Magisk** (hoặc KernelSU/APatch).
-4. Vào mục **Modules** -> Chọn **Cài đặt từ bộ nhớ** -> Chọn file `FamilyLinkLockCleanup.zip`.
-5. Đợi quá trình cài đặt hoàn tất và nhấn **Khởi động lại (Reboot)** thiết bị.
+### Cài đặt qua Magisk
+1. Copy file `checkfamilylink.zip` vào điện thoại.
+2. Mở **Magisk** (hoặc KernelSU/APatch) → **Mô-đun** → **Cài đặt từ bộ nhớ** → chọn `checkfamilylink.zip`.
+3. Khởi động lại (**Reboot**) thiết bị.
+
+### Cập nhật nhanh qua ADB (không cần flash lại)
+```bash
+adb push webroot/index.html /data/local/tmp/index.html
+adb push webroot/cgi-bin/api.sh /data/local/tmp/api.sh
+adb shell "su -c 'cp -f /data/local/tmp/index.html /data/adb/modules/familylink-cleanup/webroot/index.html && cp -f /data/local/tmp/api.sh /data/adb/modules/familylink-cleanup/webroot/cgi-bin/api.sh && chmod 755 /data/adb/modules/familylink-cleanup/webroot/cgi-bin/api.sh'"
+```

@@ -445,6 +445,155 @@
             opacity: 0.5;
             cursor: not-allowed;
         }
+
+        /* Family Link Monitor Card */
+        .fl-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .fl-tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 8px 6px;
+            border-radius: 9px;
+            font-family: var(--font-family);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .fl-tab-btn.active {
+            background-color: rgba(59, 130, 246, 0.22);
+            color: #60a5fa;
+            font-weight: 600;
+        }
+
+        .fl-panel {
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .fl-panel.active {
+            display: flex;
+        }
+
+        .fl-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .fl-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 11px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid var(--border-color);
+            font-size: 13px;
+        }
+
+        .fl-row-left {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .fl-row-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .fl-row-sub {
+            font-size: 11px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .fl-pill {
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 16px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .fl-pill.blue { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+        .fl-pill.green { background: rgba(16, 185, 129, 0.15); color: var(--success-color); }
+        .fl-pill.amber { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+        .fl-pill.red { background: rgba(239, 68, 68, 0.15); color: var(--danger-color); }
+
+        .fl-hist-item {
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid var(--border-color);
+            border-left: 3px solid var(--accent-color);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 12px;
+        }
+
+        .fl-hist-item.danger { border-left-color: var(--danger-color); }
+        .fl-hist-item.warn { border-left-color: #fbbf24; }
+        .fl-hist-item.safe { border-left-color: var(--success-color); }
+
+        .fl-input {
+            width: 100%;
+            padding: 10px 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: var(--font-family);
+            font-size: 13px;
+            outline: none;
+        }
+
+        .fl-input:focus {
+            border-color: var(--accent-color);
+        }
+
+        .fl-sub-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-color);
+            border-radius: 9px;
+            color: var(--text-primary);
+            font-family: var(--font-family);
+            font-size: 12px;
+            font-weight: 500;
+            padding: 6px 10px;
+            cursor: pointer;
+        }
+
+        .fl-sub-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .fl-chip-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
     </style>
 </head>
 <body>
@@ -496,6 +645,64 @@
                     <input type="time" id="net-end" value="06:00">
                 </label>
                 <button type="button" class="save-btn" id="net-save-btn" onclick="saveNetSchedule()">Save</button>
+            </div>
+        </section>
+
+        <!-- Family Link Policy Monitor & Gmail Alert Card -->
+        <section class="net-card" id="fl-card">
+            <div class="net-header">
+                <div class="net-title">
+                    <span>📊 Family Link Monitor</span>
+                    <span id="fl-last-scan" style="font-size: 11px; color: var(--text-secondary); font-weight: 400;"></span>
+                </div>
+                <button type="button" class="fl-sub-btn" id="fl-refresh-btn" onclick="fetchFlStatus(true)">🔄 Quét DB</button>
+            </div>
+
+            <div class="fl-tabs">
+                <button type="button" class="fl-tab-btn active" id="fl-tab-limits" onclick="switchFlTab('limits')">⏱️ Giới hạn (<span id="fl-limit-count">0</span>)</button>
+                <button type="button" class="fl-tab-btn" id="fl-tab-history" onclick="switchFlTab('history')">📜 Cũ → Mới (<span id="fl-hist-count">0</span>)</button>
+                <button type="button" class="fl-tab-btn" id="fl-tab-webhook" onclick="switchFlTab('webhook')">📧 Gmail</button>
+            </div>
+
+            <!-- Panel 1: Current Limits -->
+            <div class="fl-panel active" id="fl-panel-limits">
+                <div id="fl-limits-list" class="fl-list">
+                    <div class="empty-state" style="padding:18px;">Đang tải danh sách giới hạn...</div>
+                </div>
+                <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">🔓 Luôn cho phép (Always Allowed):</div>
+                <div id="fl-always-list" class="fl-chip-wrap"></div>
+                <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">📅 Tổng thời gian/ngày:</div>
+                <div id="fl-screen-list" class="fl-chip-wrap"></div>
+            </div>
+
+            <!-- Panel 2: Change History (Old -> New) -->
+            <div class="fl-panel" id="fl-panel-history">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span style="font-size:12px;color:var(--text-secondary);">Mọi thay đổi giới hạn đều được ghi lại tự động</span>
+                    <button type="button" class="fl-sub-btn" onclick="clearFlHistory()">🗑️ Xóa</button>
+                </div>
+                <div id="fl-history-list" class="fl-list">
+                    <div class="empty-state" style="padding:18px;">Chưa có thay đổi nào được ghi nhận.</div>
+                </div>
+            </div>
+
+            <!-- Panel 3: Gmail Webhook Settings -->
+            <div class="fl-panel" id="fl-panel-webhook">
+                <label style="font-size:12px;color:var(--text-secondary);">Google Apps Script Webhook URL</label>
+                <input type="url" id="fl-webhook-url" class="fl-input" placeholder="https://script.google.com/macros/s/.../exec">
+                <label style="font-size:12px;color:var(--text-secondary);">Email nhận cảnh báo</label>
+                <input type="email" id="fl-email-to" class="fl-input" placeholder="dangtrandang@gmail.com">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;">
+                    <span style="font-size:13px;">Bật cảnh báo Gmail tự động</span>
+                    <label class="switch">
+                        <input type="checkbox" id="fl-mon-enabled" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:6px;">
+                    <button type="button" class="save-btn" id="fl-save-btn" style="flex:1;" onclick="saveFlWebhook()">💾 Lưu cấu hình</button>
+                    <button type="button" class="fl-sub-btn" id="fl-test-btn" style="padding:9px 12px;" onclick="testFlWebhook()">📧 Gửi mail test</button>
+                </div>
             </div>
         </section>
 
@@ -603,7 +810,7 @@
                     allApps = data.apps;
                     renderApps(allApps);
                     fetchNetStatus();
-                    fetchNetStatus();
+                    fetchFlStatus(false);
                 } else {
                     // Stored password was invalid, clear and show overlay
                     sessionStorage.removeItem('familylock_pw');
@@ -638,6 +845,7 @@
                     allApps = data.apps;
                     renderApps(allApps);
                     fetchNetStatus();
+                    fetchFlStatus(false);
                 } else {
                     authError.style.display = 'block';
                     passwordInput.value = '';
@@ -656,8 +864,10 @@
             if (e.key === 'Enter') handleAuth();
         });
 
-        // Get readable app name from package name
+        // Get readable app name from package name (prefers dynamic real labels from device)
+        let dynamicAppLabels = {};
         function getAppLabel(pkg) {
+            if (dynamicAppLabels[pkg]) return dynamicAppLabels[pkg];
             let parts = pkg.split('.');
             let name = parts[parts.length - 1];
             if (name === 'android' && parts.length > 1) {
@@ -670,6 +880,7 @@
             if (pkg.includes('com.topjohnwu.magisk')) return 'Magisk';
             if (pkg.includes('com.vng.inputmethod.labankey')) return 'Laban Key';
             if (pkg.includes('youtube.kids')) return 'YouTube Kids';
+            if (pkg.includes('com.spotify.music')) return 'Spotify';
             return name;
         }
 
@@ -700,6 +911,10 @@
                     ? `<span style="font-size: 11px; padding: 2px 8px; border-radius: 20px; background-color: rgba(16, 185, 129, 0.15); color: var(--success-color); font-weight: 600;">🌐 Net Allowed</span>`
                     : '';
 
+                const bgBadge = app.bg_blocked
+                    ? `<span style="font-size: 11px; padding: 2px 8px; border-radius: 20px; background-color: rgba(245, 158, 11, 0.15); color: #fbbf24; font-weight: 600;">📵 Bg Blocked</span>`
+                    : '';
+
                 const overlaySwitch = app.has_overlay
                     ? `<div style="display: flex; flex-direction: column; align-items: center; gap: 3px;">
                             <span style="font-size: 10px; color: var(--text-secondary);">Overlay</span>
@@ -719,6 +934,15 @@
                         </label>
                     </div>`;
 
+                const bgSwitch = `
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 3px;">
+                        <span style="font-size: 10px; color: var(--text-secondary);">Bg Block</span>
+                        <label class="switch" title="Chặn chạy ngầm / Widget (chỉ cho chạy khi mở app trên màn hình)">
+                            <input type="checkbox" ${app.bg_blocked ? 'checked' : ''} onchange="toggleBgApp('${app.package}', this)">
+                            <span class="slider"></span>
+                        </label>
+                    </div>`;
+
                 const item = document.createElement('div');
                 item.className = 'app-item';
                 item.innerHTML = `
@@ -728,11 +952,12 @@
                             <span class="app-name">${label}</span>
                             <span class="app-package">${app.package}</span>
                             <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;">
-                                ${overlayTag}${statusBadge}${netBadge}
+                                ${overlayTag}${statusBadge}${netBadge}${bgBadge}
                             </div>
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
+                        ${bgSwitch}
                         ${netSwitch}
                         ${overlaySwitch}
                     </div>
@@ -747,6 +972,7 @@
             const filtered = allApps.filter(app => {
                 const label = getAppLabel(app.package).toLowerCase();
                 if (query === 'overlay') return app.has_overlay;
+                if (query === 'bg') return app.bg_blocked;
                 return label.includes(query) || app.package.toLowerCase().includes(query);
             });
             renderApps(filtered);
@@ -805,11 +1031,48 @@
                         const q = searchInput.value.toLowerCase();
                         if (!q) return true;
                         if (q === 'overlay') return a.has_overlay;
+                        if (q === 'bg') return a.bg_blocked;
                         return getAppLabel(a.package).toLowerCase().includes(q) || a.package.toLowerCase().includes(q);
                     }));
                 } else {
                     checkbox.checked = !checkbox.checked;
                     showToast(data.message || 'Error updating net whitelist.');
+                }
+            } catch (err) {
+                console.error(err);
+                checkbox.checked = !checkbox.checked;
+                showToast('Failed to connect to system API.');
+            } finally {
+                checkbox.disabled = false;
+            }
+        }
+
+        async function toggleBgApp(packageName, checkbox) {
+            checkbox.disabled = true;
+            const pw = getStoredPassword();
+            try {
+                const response = await fetch(`/cgi-bin/api.sh?action=bg_toggle&package=${packageName}&pw=${encodeURIComponent(pw)}`);
+                const data = await response.json();
+                if (data.status === 'success') {
+                    const app = allApps.find(a => a.package === packageName);
+                    if (app) {
+                        app.bg_blocked = (data.action === 'added');
+                    }
+                    showToast(
+                        data.action === 'added'
+                            ? `📵 Đã CHẶN ${getAppLabel(packageName)} chạy ngầm / Widget`
+                            : `🎵 Đã CHO PHÉP ${getAppLabel(packageName)} chạy ngầm`
+                    );
+                    renderApps(allApps.filter(a => {
+                        const q = searchInput.value.toLowerCase();
+                        if (!q) return true;
+                        if (q === 'overlay') return a.has_overlay;
+                        if (q === 'bg') return a.bg_blocked;
+                        return getAppLabel(a.package).toLowerCase().includes(q) || a.package.toLowerCase().includes(q);
+                    }));
+                } else {
+                    checkbox.checked = !checkbox.checked;
+                    showToast(data.message || 'Error updating background block list.');
                 }
             } catch (err) {
                 console.error(err);
@@ -915,6 +1178,177 @@
             const start = document.getElementById('net-start').value || '22:00';
             const end = document.getElementById('net-end').value || '06:00';
             updateNetConfig('AUTO', start, end, `🕒 Đã lưu lịch khóa mạng: ${start} → ${end}`);
+        }
+
+        // --- Family Link Policy Monitor & Gmail Alert ---
+        function switchFlTab(tab) {
+            ['limits', 'history', 'webhook'].forEach(t => {
+                document.getElementById(`fl-tab-${t}`).className = 'fl-tab-btn' + (t === tab ? ' active' : '');
+                document.getElementById(`fl-panel-${t}`).className = 'fl-panel' + (t === tab ? ' active' : '');
+            });
+        }
+
+        function formatHistMeta(type) {
+            switch (type) {
+                case 'LIMIT_REMOVED':  return { cls: 'danger', badge: '🔴 Gỡ giới hạn' };
+                case 'ALWAYS_ADDED':   return { cls: 'danger', badge: '🔴 Thêm Luôn cho phép' };
+                case 'LIMIT_CHANGED':  return { cls: 'warn',   badge: '🟡 Đổi giới hạn' };
+                case 'SCREEN_CHANGED': return { cls: 'warn',   badge: '🟡 Đổi tổng giờ/ngày' };
+                case 'LIMIT_ADDED':    return { cls: 'safe',   badge: '🟢 Thêm giới hạn' };
+                case 'ALWAYS_REMOVED': return { cls: 'safe',   badge: '🟢 Bỏ Luôn cho phép' };
+                default:               return { cls: '',       badge: type };
+            }
+        }
+
+        function renderFlStatus(data) {
+            if (data.labels) {
+                dynamicAppLabels = Object.assign(dynamicAppLabels, data.labels);
+            }
+            document.getElementById('fl-last-scan').textContent = data.last_scan ? `(${data.last_scan.slice(11, 16)})` : '';
+            const limits = data.limits || [];
+            const always = data.always_allowed || [];
+            const screen = data.screen_time || [];
+            const history = data.history || [];
+
+            document.getElementById('fl-limit-count').textContent = limits.length;
+            document.getElementById('fl-hist-count').textContent = history.length;
+
+            // Populate webhook form
+            document.getElementById('fl-webhook-url').value = data.webhook_url || '';
+            document.getElementById('fl-email-to').value = data.email_to || 'dangtrandang@gmail.com';
+            document.getElementById('fl-mon-enabled').checked = data.monitor_enabled !== false;
+
+            // Render limits list
+            const limEl = document.getElementById('fl-limits-list');
+            if (limits.length === 0) {
+                limEl.innerHTML = '<div class="empty-state" style="padding:18px;">Chưa đọc được danh sách giới hạn từ DB.</div>';
+            } else {
+                limEl.innerHTML = limits.map(item => {
+                    const label = getAppLabel(item.package);
+                    const changed = item.prev_minutes >= 0 && item.prev_minutes !== item.minutes;
+                    const diffTag = changed
+                        ? `<span class="fl-pill amber">Cũ: ${item.prev_minutes}p → ${item.minutes}p</span>`
+                        : `<span class="fl-pill blue">${item.minutes} phút/ngày</span>`;
+                    const usedTag = item.used_today > 0
+                        ? `<span class="fl-pill ${item.used_today >= item.minutes ? 'red' : 'green'}">Dùng: ${item.used_today}p</span>`
+                        : '';
+                    return `
+                        <div class="fl-row">
+                            <div class="fl-row-left">
+                                <span class="fl-row-title">${label}</span>
+                                <span class="fl-row-sub">${item.package}</span>
+                            </div>
+                            <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
+                                ${usedTag}${diffTag}
+                            </div>
+                        </div>`;
+                }).join('');
+            }
+
+            // Render Always Allowed chips
+            const alwEl = document.getElementById('fl-always-list');
+            alwEl.innerHTML = always.length
+                ? always.map(p => `<span class="fl-pill green" title="${p}">${getAppLabel(p)}</span>`).join('')
+                : '<span style="font-size:11px;color:var(--text-secondary);">Không có</span>';
+
+            // Render Screen Time chips
+            const dayNames = ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+            const scrEl = document.getElementById('fl-screen-list');
+            scrEl.innerHTML = screen.length
+                ? screen.map(s => `<span class="fl-pill ${s.enabled ? 'blue' : 'amber'}">${dayNames[s.day] || s.day}: ${s.enabled ? s.minutes + 'p' : 'Tắt'}</span>`).join('')
+                : '<span style="font-size:11px;color:var(--text-secondary);">Không có</span>';
+
+            // Render Change History (Old -> New)
+            const histEl = document.getElementById('fl-history-list');
+            if (history.length === 0) {
+                histEl.innerHTML = '<div class="empty-state" style="padding:18px;">Chưa có thay đổi nào được ghi nhận.</div>';
+            } else {
+                histEl.innerHTML = history.map(h => {
+                    const meta = formatHistMeta(h.type);
+                    const tgtLabel = h.target.includes('.') ? `${getAppLabel(h.target)} (${h.target})` : h.target;
+                    return `
+                        <div class="fl-hist-item ${meta.cls}">
+                            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+                                <span style="font-weight:600;">${meta.badge}</span>
+                                <span style="font-size:11px;color:var(--text-secondary);">${h.time}</span>
+                            </div>
+                            <div style="color:var(--text-primary);font-weight:500;">${tgtLabel}</div>
+                            <div style="color:var(--text-secondary);">Cũ: <b style="color:#f3f4f6;">${h.old_val}</b> → Mới: <b style="color:#60a5fa;">${h.new_val}</b></div>
+                        </div>`;
+                }).join('');
+            }
+        }
+
+        async function fetchFlStatus(forceRefresh = false) {
+            const pw = getStoredPassword();
+            if (!pw) return;
+            const btn = document.getElementById('fl-refresh-btn');
+            if (forceRefresh && btn) { btn.disabled = true; btn.textContent = '⏳ Đang quét...'; }
+            try {
+                const res = await fetch(`/cgi-bin/api.sh?action=fl_status&refresh=${forceRefresh ? 1 : 0}&pw=${encodeURIComponent(pw)}`);
+                const data = await res.json();
+                if (data.status === 'success') {
+                    renderFlStatus(data);
+                    if (forceRefresh) showToast('✅ Đã quét lại DB Family Link');
+                }
+            } catch (err) {
+                console.error(err);
+            } finally {
+                if (forceRefresh && btn) { btn.disabled = false; btn.textContent = '🔄 Quét DB'; }
+            }
+        }
+
+        async function saveFlWebhook() {
+            const pw = getStoredPassword();
+            if (!pw) return;
+            const url = document.getElementById('fl-webhook-url').value.trim();
+            const email = document.getElementById('fl-email-to').value.trim() || 'dangtrandang@gmail.com';
+            const enabled = document.getElementById('fl-mon-enabled').checked ? 1 : 0;
+            const btn = document.getElementById('fl-save-btn');
+            btn.disabled = true;
+            try {
+                const apiUrl = `/cgi-bin/api.sh?action=fl_webhook_set&url=${encodeURIComponent(url)}&email=${encodeURIComponent(email)}&enabled=${enabled}&pw=${encodeURIComponent(pw)}`;
+                const res = await fetch(apiUrl);
+                const data = await res.json();
+                showToast(data.status === 'success' ? '💾 Đã lưu cấu hình Gmail Webhook' : (data.message || 'Lỗi lưu cấu hình'));
+            } catch (err) {
+                showToast('Lỗi kết nối API');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function testFlWebhook() {
+            const pw = getStoredPassword();
+            if (!pw) return;
+            const btn = document.getElementById('fl-test-btn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Đang gửi...';
+            try {
+                const res = await fetch(`/cgi-bin/api.sh?action=fl_webhook_test&pw=${encodeURIComponent(pw)}`);
+                const data = await res.json();
+                showToast(data.status === 'success' ? '📧 Đã gửi email test! Kiểm tra Gmail nhé.' : (data.message || 'Gửi thất bại'));
+            } catch (err) {
+                showToast('Lỗi kết nối API');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '📧 Gửi mail test';
+            }
+        }
+
+        async function clearFlHistory() {
+            const pw = getStoredPassword();
+            if (!pw) return;
+            try {
+                const res = await fetch(`/cgi-bin/api.sh?action=fl_history_clear&pw=${encodeURIComponent(pw)}`);
+                const data = await res.json();
+                if (data.status === 'success') {
+                    showToast('🗑️ Đã xóa lịch sử thay đổi');
+                    fetchFlStatus(false);
+                }
+            } catch (err) {
+                showToast('Lỗi kết nối API');
+            }
         }
 
         // Load data on start
