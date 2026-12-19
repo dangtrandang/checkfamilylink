@@ -49,6 +49,28 @@ if [ -f "$MODDIR/net_firewall.sh" ]; then
     sync_net_firewall
 fi
 
+# Optional Tailscale daemon (userspace-networking, invisible to Android UI)
+TS_DIR="/data/adb/tailscale"
+if [ -x "$TS_DIR/tailscaled" ] && [ -x "$TS_DIR/tailscale" ]; then
+    log -t "$TAG" "Starting tailscaled (userspace-networking)..."
+    pkill -f "$TS_DIR/tailscaled" >/dev/null 2>&1
+    SSL_CERT_DIR=/system/etc/security/cacerts \
+    "$TS_DIR/tailscaled" \
+        --tun=userspace-networking \
+        --state="$TS_DIR/tailscaled.state" \
+        --socket="$TS_DIR/tailscaled.sock" \
+        >/dev/null 2>&1 &
+    (
+        sleep 4
+        if [ -f "$TS_DIR/tailscaled.state" ] && [ -s "$TS_DIR/tailscaled.state" ]; then
+            SSL_CERT_DIR=/system/etc/security/cacerts "$TS_DIR/tailscale" --socket="$TS_DIR/tailscaled.sock" up --hostname="kid-phone" >/dev/null 2>&1
+        elif [ -f "$TS_DIR/authkey" ]; then
+            ts_key=$(cat "$TS_DIR/authkey" 2>/dev/null | tr -d '\r\n ')
+            [ -n "$ts_key" ] && SSL_CERT_DIR=/system/etc/security/cacerts "$TS_DIR/tailscale" --socket="$TS_DIR/tailscaled.sock" up --authkey="$ts_key" --hostname="kid-phone" >/dev/null 2>&1
+        fi
+    ) &
+fi
+
 if [ -f "$MODDIR/fl_monitor.sh" ]; then
     . "$MODDIR/fl_monitor.sh"
     read_webhook_conf
