@@ -1,25 +1,48 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Family Link Lock Cleanup Admin</title>
-    <!-- Outfit Google Font -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <title>Family Lock · Quản trị</title>
     <style>
         :root {
-            --bg-color: #08090b;
-            --card-bg: rgba(18, 19, 23, 0.7);
-            --border-color: rgba(255, 255, 255, 0.06);
-            --text-primary: #f3f4f6;
-            --text-secondary: #9ca3af;
-            --accent-color: #3b82f6;
-            --accent-glow: rgba(59, 130, 246, 0.35);
-            --success-color: #10b981;
-            --danger-color: #ef4444;
-            --font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --bg: #0D1117;
+            --surface: #151B23;
+            --surface-hover: #1A212B;
+            --border: #222B36;
+            --border-subtle: #1C232D;
+            --text: #E6EDF3;
+            --text-secondary: #8B949E;
+            --text-muted: #6E7681;
+            --primary: #2F81F7;
+            --primary-hover: #388BFD;
+            --success: #3FB950;
+            --warning: #D29922;
+            --danger: #F85149;
+            --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            --switch-off-bg: #2A3340;
+            --switch-off-knob: #8B949E;
+            --purple: #A371F7;
+        }
+
+        :root[data-theme="light"] {
+            --bg: #F6F8FA;
+            --surface: #FFFFFF;
+            --surface-hover: #F0F3F6;
+            --border: #D0D7DE;
+            --border-subtle: #EAECEF;
+            --text: #1F2328;
+            --text-secondary: #57606A;
+            --text-muted: #6E7781;
+            --primary: #0969DA;
+            --primary-hover: #0550AE;
+            --success: #1A7F37;
+            --warning: #9A6700;
+            --danger: #CF222E;
+            --purple: #8250DF;
+            --switch-off-bg: #D0D7DE;
+            --switch-off-knob: #FFFFFF;
         }
 
         * {
@@ -28,373 +51,328 @@
             padding: 0;
         }
 
-        body {
-            background-color: var(--bg-color);
-            background-image: 
-                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.08) 0px, transparent 50%),
-                radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.05) 0px, transparent 50%);
-            color: var(--text-primary);
-            font-family: var(--font-family);
+        html, body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
+            font-size: 14px;
+            line-height: 1.45;
             min-height: 100vh;
-            padding: 60px 16px 24px 16px;
-            display: flex;
-            justify-content: center;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
         }
 
         .container {
             width: 100%;
-            max-width: 540px;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px 24px 48px;
             display: flex;
             flex-direction: column;
             gap: 20px;
         }
 
-        header {
-            text-align: center;
-            padding: 12px 0;
+        @media (max-width: 640px) {
+            .container {
+                padding: 16px 14px 36px;
+                gap: 16px;
+            }
         }
 
-        h1 {
-            font-size: 26px;
-            font-weight: 700;
-            letter-spacing: -0.5px;
-            background: linear-gradient(135deg, #f3f4f6 30%, #a1a1aa 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            margin-bottom: 6px;
-        }
-
-        p.subtitle {
-            font-size: 14px;
-            color: var(--text-secondary);
-            font-weight: 400;
-        }
-
-        .search-box {
-            position: relative;
-            width: 100%;
-        }
-
-        .search-box input {
-            width: 100%;
-            padding: 14px 16px;
-            padding-left: 44px;
-            background-color: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            color: var(--text-primary);
-            font-family: var(--font-family);
-            font-size: 15px;
-            outline: none;
-            backdrop-filter: blur(16px);
-            transition: all 0.25s ease;
-        }
-
-        .search-box input:focus {
-            border-color: var(--accent-color);
-            box-shadow: 0 0 16px var(--accent-glow);
-        }
-
-        .search-box svg {
-            position: absolute;
-            left: 14px;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 18px;
-            height: 18px;
-            fill: var(--text-secondary);
-            pointer-events: none;
-        }
-
-        .card-list {
-            background-color: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 18px;
-            padding: 8px;
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-            backdrop-filter: blur(16px);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-            max-height: 65vh;
-            overflow-y: auto;
-        }
-
-        /* Customize Scrollbar */
-        .card-list::-webkit-scrollbar {
-            width: 6px;
-        }
-        .card-list::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        .card-list::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 10px;
-        }
-        .card-list::-webkit-scrollbar-thumb:hover {
-            background: rgba(255, 255, 255, 0.2);
-        }
-
-        .app-item {
+        /* Header */
+        .topbar {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 14px 12px;
-            border-radius: 12px;
-            transition: background-color 0.2s ease;
+            gap: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
         }
 
-        .app-item:hover {
-            background-color: rgba(255, 255, 255, 0.02);
-        }
-
-        .app-info {
+        .brand {
             display: flex;
             align-items: center;
             gap: 12px;
-            min-width: 0; /* Ensures text truncation works */
         }
 
-        .app-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 100%);
-            border: 1px solid var(--border-color);
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            background: var(--surface);
+            border: 1px solid var(--border);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 16px;
-            font-weight: 600;
-            color: var(--accent-color);
+            color: var(--text);
             flex-shrink: 0;
-            text-transform: uppercase;
         }
 
-        .app-details {
+        .brand-text h1 {
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+            color: var(--text);
+        }
+
+        .brand-text p {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--success);
+            display: inline-block;
+        }
+
+        .dot.danger { background: var(--danger); }
+        .dot.warn { background: var(--warning); }
+
+        .session-pill {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .btn-link {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            font-family: var(--font);
+        }
+        .btn-link:hover { color: var(--text); }
+
+        /* 4 KPI Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        @media (max-width: 960px) {
+            .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 480px) {
+            .kpi-grid { grid-template-columns: 1fr; }
+        }
+
+        .kpi-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-top: 3px solid var(--kpi-accent, var(--border));
+            border-radius: 8px;
+            padding: 15px 17px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .kpi-card.kpi-fw { --kpi-accent: var(--danger); }
+        .kpi-card.kpi-fw.is-open { --kpi-accent: var(--success); }
+        .kpi-card.kpi-st { --kpi-accent: var(--purple); }
+        .kpi-card.kpi-loc { --kpi-accent: var(--primary); }
+        .kpi-card.kpi-app { --kpi-accent: var(--warning); }
+
+        .kpi-icon-badge {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--kpi-accent);
+            background: color-mix(in srgb, var(--kpi-accent) 14%, transparent);
+            flex-shrink: 0;
+        }
+
+        .kpi-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .kpi-value {
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            color: var(--kpi-accent, var(--text));
+            line-height: 1.2;
+        }
+
+        .kpi-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* 2-Column 40 / 60 Dashboard */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .col-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 0;
+        }
+
+        .surface-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
             display: flex;
             flex-direction: column;
             min-width: 0;
         }
 
-        .app-name {
-            font-size: 15px;
-            font-weight: 500;
-            color: var(--text-primary);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .app-package {
-            font-size: 12px;
-            color: var(--text-secondary);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            margin-top: 1px;
-        }
-
-        /* Toggle Switch styling */
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 46px;
-            height: 26px;
-            flex-shrink: 0;
-        }
-
-        .switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: rgba(255, 255, 255, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            transition: .3s;
-            border-radius: 34px;
-        }
-
-        .slider:before {
-            position: absolute;
-            content: "";
-            height: 18px;
-            width: 18px;
-            left: 3px;
-            bottom: 3px;
-            background-color: #e5e7eb;
-            transition: .3s;
-            border-radius: 50%;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-        }
-
-        input:checked + .slider {
-            background-color: var(--accent-color);
-            border-color: transparent;
-        }
-
-        input:checked + .slider:before {
-            transform: translateX(20px);
-            background-color: #ffffff;
-        }
-
-        input:checked + .slider {
-            box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
-        }
-
-        .loading-overlay {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            height: 200px;
-            width: 100%;
-        }
-
-        .spinner {
-            width: 32px;
-            height: 32px;
-            border: 3px solid rgba(255, 255, 255, 0.1);
-            border-radius: 50%;
-            border-top-color: var(--accent-color);
-            animation: spin 1s ease-in-out infinite;
-        }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
-        .toast {
-            position: fixed;
-            bottom: 24px;
-            left: 50%;
-            transform: translateX(-50%) translateY(100px);
-            background-color: rgba(18, 19, 23, 0.9);
-            border: 1px solid var(--border-color);
-            padding: 12px 24px;
-            border-radius: 12px;
-            font-size: 14px;
-            font-weight: 500;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
-            transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            backdrop-filter: blur(16px);
-            z-index: 1000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            max-width: 90vw;
-            width: max-content;
-            gap: 8px;
-        }
-
-        .toast.show {
-            transform: translateX(-50%) translateY(0);
-        }
-        
-        .empty-state {
-            text-align: center;
-            padding: 40px 20px;
-            color: var(--text-secondary);
-            font-size: 14px;
-        }
-
-        .net-card {
-            background-color: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 18px;
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            backdrop-filter: blur(16px);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-        }
-
-        .net-header {
+        .card-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
+            gap: 10px;
         }
 
-        .net-title {
-            font-size: 15px;
+        .card-title {
+            font-size: 14px;
             font-weight: 600;
+            color: var(--text);
+        }
+
+        .card-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .section-block {
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .section-block + .section-block {
+            border-top: 1px solid var(--border);
+        }
+
+        .row-between {
             display: flex;
             align-items: center;
-            justify-content: center;
-            text-align: center;
-            max-width: 90vw;
-            width: max-content;
-            gap: 8px;
+            justify-content: space-between;
+            gap: 12px;
         }
 
-        .net-badge {
-            font-size: 11px;
-            padding: 3px 10px;
-            border-radius: 20px;
-            font-weight: 600;
+        .field-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text);
         }
 
-        .net-badge.open {
-            background-color: rgba(16, 185, 129, 0.15);
-            color: var(--success-color);
+        .field-hint {
+            font-size: 12px;
+            color: var(--text-secondary);
         }
 
-        .net-badge.locked {
-            background-color: rgba(239, 68, 68, 0.15);
-            color: var(--danger-color);
-        }
-
-        .mode-group {
+        /* Segmented Control (Neutral) */
+        .segmented {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 6px;
-            background: rgba(255, 255, 255, 0.03);
-            padding: 4px;
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
+            gap: 2px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 3px;
         }
 
-        .mode-btn {
+        .segmented.cols-6 {
+            grid-template-columns: repeat(6, 1fr);
+        }
+
+        @media (max-width: 520px) {
+            .segmented.cols-6 {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .seg-btn {
             background: transparent;
             border: none;
             color: var(--text-secondary);
-            padding: 8px 6px;
-            border-radius: 9px;
-            font-family: var(--font-family);
-            font-size: 13px;
+            padding: 6px 8px;
+            border-radius: 4px;
+            font-family: var(--font);
+            font-size: 12px;
             font-weight: 500;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: background-color 0.12s, color 0.12s;
         }
 
-        .mode-btn.active-off {
-            background-color: rgba(16, 185, 129, 0.2);
-            color: var(--success-color);
+        .seg-btn:hover {
+            color: var(--text);
+        }
+
+        .seg-btn.active {
+            background: var(--surface-hover);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .seg-btn.active-primary {
+            background: rgba(47, 129, 247, 0.16);
+            color: var(--primary);
             font-weight: 600;
         }
 
-        .mode-btn.active-auto {
-            background-color: rgba(59, 130, 246, 0.22);
-            color: #60a5fa;
-            font-weight: 600;
-        }
-
-        .mode-btn.active-lock {
-            background-color: rgba(239, 68, 68, 0.22);
-            color: var(--danger-color);
-            font-weight: 600;
-        }
-
+        /* Inputs & Buttons */
         .schedule-row {
             display: flex;
             align-items: center;
@@ -404,13 +382,14 @@
 
         .time-field {
             flex: 1;
-            min-width: 105px;
+            min-width: 110px;
             display: flex;
             align-items: center;
-            gap: 6px;
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
+            justify-content: space-between;
+            gap: 8px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
             padding: 6px 10px;
             font-size: 12px;
             color: var(--text-secondary);
@@ -419,335 +398,751 @@
         .time-field input[type="time"] {
             background: transparent;
             border: none;
-            color: var(--text-primary);
-            font-family: var(--font-family);
-            font-size: 13px;
-            font-weight: 600;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 12.5px;
             outline: none;
-            width: 100%;
             color-scheme: dark;
         }
 
-        .save-btn {
-            background-color: var(--accent-color);
-            border: none;
-            border-radius: 10px;
-            color: white;
-            font-family: var(--font-family);
-            font-size: 13px;
-            font-weight: 600;
-            padding: 9px 14px;
+        .btn-primary {
+            background: var(--primary);
+            color: #ffffff;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            padding: 7px 14px;
+            font-family: var(--font);
+            font-size: 12.5px;
+            font-weight: 500;
             cursor: pointer;
-            transition: opacity 0.2s;
         }
 
-        .save-btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
-        /* Family Link Monitor Card */
-        .fl-tabs {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 6px;
-            background: rgba(255, 255, 255, 0.03);
-            padding: 4px;
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
-        }
-
-        .fl-tab-btn {
-            background: transparent;
-            border: none;
-            color: var(--text-secondary);
-            padding: 8px 6px;
-            border-radius: 9px;
-            font-family: var(--font-family);
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 11px;
+            font-family: var(--font);
             font-size: 12px;
             font-weight: 500;
             cursor: pointer;
-            transition: all 0.2s ease;
         }
 
-        .fl-tab-btn.active {
-            background-color: rgba(59, 130, 246, 0.22);
-            color: #60a5fa;
-            font-weight: 600;
+        .btn-secondary:hover { background: var(--surface-hover); }
+
+        .text-input {
+            width: 100%;
+            padding: 8px 11px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-family: var(--font);
+            font-size: 13px;
+            outline: none;
         }
 
-        .fl-panel {
-            display: none;
-            flex-direction: column;
-            gap: 8px;
-        }
+        .text-input:focus { border-color: var(--primary); }
 
-        .fl-panel.active {
+        /* Underline Tabs */
+        .tabs-bar {
             display: flex;
+            gap: 18px;
+            padding: 0 18px;
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto;
+            scrollbar-width: none;
         }
 
-        .fl-list {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            max-height: 280px;
+        .tabs-bar::-webkit-scrollbar { display: none; }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--text-secondary);
+            padding: 11px 2px;
+            font-family: var(--font);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+            margin-bottom: -1px;
+        }
+
+        .tab-btn:hover { color: var(--text); }
+
+        .tab-btn.active {
+            color: var(--text);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab-count {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-left: 4px;
+            font-family: var(--mono);
+        }
+
+        .tab-panel { display: none; flex-direction: column; }
+        .tab-panel.active { display: flex; }
+
+        /* Flat List Rows (No Nested Cards) */
+        .scroll-area {
+            max-height: 460px;
             overflow-y: auto;
         }
 
-        .fl-row {
+        .scroll-area.tall {
+            max-height: 700px;
+        }
+
+        .scroll-area::-webkit-scrollbar { width: 6px; }
+        .scroll-area::-webkit-scrollbar-track { background: transparent; }
+        .scroll-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+        .limit-row {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .limit-row:last-child { border-bottom: none; }
+
+        .limit-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .limit-title {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .limit-sub {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            font-family: var(--mono);
+        }
+
+        .badge-text {
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .badge-text.danger { color: var(--danger); }
+        .badge-text.warn { color: var(--warning); }
+        .badge-text.success { color: var(--success); }
+        .badge-text.muted { color: var(--text-secondary); }
+
+        .progress-line {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
-            padding: 9px 11px;
-            border-radius: 10px;
-            background: rgba(255, 255, 255, 0.025);
-            border: 1px solid var(--border-color);
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--text-secondary);
+            border-radius: 2px;
+            transition: width 0.25s ease;
+        }
+
+        .progress-fill.warn { background: var(--warning); }
+        .progress-fill.danger { background: var(--danger); }
+
+        .compare-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .compare-strip b {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        .flat-row {
+            padding: 11px 18px;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
             font-size: 13px;
         }
 
-        .fl-row-left {
+        .flat-row:last-child { border-bottom: none; }
+
+        .tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .neutral-tag {
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+
+        /* Unified App Toolbar */
+        .app-toolbar {
+            padding: 12px 18px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .search-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .search-wrap svg {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 14px;
+            height: 14px;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .search-wrap input {
+            width: 100%;
+            padding: 7px 10px 7px 32px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-family: var(--font);
+            font-size: 13px;
+            outline: none;
+        }
+
+        .search-wrap input:focus { border-color: var(--primary); }
+
+        .filter-group {
+            display: flex;
+            gap: 4px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 2px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-family: var(--font);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .filter-btn:hover { color: var(--text); }
+
+        .filter-btn.active {
+            background: var(--surface-hover);
+            color: var(--text);
+        }
+
+        /* App Table/List Rows */
+        .app-table-head {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 84px 84px 84px;
+            gap: 8px;
+            padding: 9px 18px;
+            border-bottom: 1px solid var(--border);
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .app-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 84px 84px 84px;
+            gap: 8px;
+            align-items: center;
+            padding: 11px 18px;
+            border-bottom: 1px solid var(--border-subtle);
+            transition: background-color 0.1s;
+        }
+
+        .app-row:hover { background: var(--surface-hover); }
+        .app-row:last-child { border-bottom: none; }
+
+        .app-identity {
             display: flex;
             flex-direction: column;
             min-width: 0;
         }
 
-        .fl-row-title {
-            font-weight: 600;
-            color: var(--text-primary);
+        .app-name {
+            font-size: 13.5px;
+            font-weight: 500;
+            color: var(--text);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
-        .fl-row-sub {
-            font-size: 11px;
-            color: var(--text-secondary);
+        .app-pkg {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            font-family: var(--mono);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
-        .fl-pill {
-            font-size: 11px;
-            padding: 3px 8px;
-            border-radius: 16px;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        .fl-pill.blue { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
-        .fl-pill.green { background: rgba(16, 185, 129, 0.15); color: var(--success-color); }
-        .fl-pill.amber { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
-        .fl-pill.red { background: rgba(239, 68, 68, 0.15); color: var(--danger-color); }
-
-        .fl-hist-item {
-            padding: 10px 12px;
-            border-radius: 10px;
-            background: rgba(255, 255, 255, 0.025);
-            border: 1px solid var(--border-color);
-            border-left: 3px solid var(--accent-color);
+        .ctrl-cell {
             display: flex;
             flex-direction: column;
-            gap: 4px;
-            font-size: 12px;
+            align-items: center;
+            gap: 3px;
         }
 
-        .fl-hist-item.danger { border-left-color: var(--danger-color); }
-        .fl-hist-item.warn { border-left-color: #fbbf24; }
-        .fl-hist-item.safe { border-left-color: var(--success-color); }
-
-        .fl-input {
-            width: 100%;
-            padding: 10px 12px;
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            color: var(--text-primary);
-            font-family: var(--font-family);
-            font-size: 13px;
-            outline: none;
-        }
-
-        .fl-input:focus {
-            border-color: var(--accent-color);
-        }
-
-        .fl-sub-btn {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--border-color);
-            border-radius: 9px;
-            color: var(--text-primary);
-            font-family: var(--font-family);
-            font-size: 12px;
+        .ctrl-text {
+            font-size: 10.5px;
             font-weight: 500;
-            padding: 6px 10px;
+            color: var(--text-muted);
+        }
+
+        .ctrl-text.on { color: var(--primary); }
+        .ctrl-text.warn { color: var(--warning); }
+
+        @media (max-width: 600px) {
+            .app-table-head { display: none; }
+            .app-row {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            .mobile-ctrls {
+                display: flex;
+                justify-content: flex-start;
+                gap: 20px;
+            }
+        }
+
+        /* Monochrome Switch (Primary Blue when ON) */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 34px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute;
             cursor: pointer;
+            inset: 0;
+            background-color: var(--switch-off-bg);
+            transition: background-color 0.15s;
+            border-radius: 999px;
         }
 
-        .fl-sub-btn:hover {
-            background: rgba(255, 255, 255, 0.1);
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 12px;
+            left: 3px;
+            bottom: 3px;
+            background-color: var(--switch-off-knob);
+            transition: transform 0.15s, background-color 0.15s;
+            border-radius: 50%;
         }
 
-        .fl-chip-wrap {
+        input:checked + .slider {
+            background-color: var(--primary);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(16px);
+            background-color: #ffffff;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 36px 18px;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .loading-overlay {
             display: flex;
-            flex-wrap: wrap;
-            gap: 5px;
+            align-items: center;
+            justify-content: center;
+            height: 160px;
+        }
+
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--border);
+            border-radius: 50%;
+            border-top-color: var(--primary);
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            transform: translateY(80px);
+            opacity: 0;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+            z-index: 1000;
+            max-width: 90vw;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
         }
     </style>
 </head>
 <body>
-    <!-- Inactivity Session Countdown & Lock Button -->
-    <div id="session-status" style="position: fixed; top: 16px; right: 16px; display: none; align-items: center; gap: 8px; background-color: var(--card-bg); border: 1px solid var(--border-color); padding: 8px 14px; border-radius: 20px; font-size: 13px; font-weight: 500; backdrop-filter: blur(16px); box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 1000;">
-        <span style="color: var(--text-secondary);">🔒 Autolock: <span id="countdown-num" style="color: var(--accent-color); font-weight: 600;">30</span>s</span>
-        <span style="color: var(--border-color);">|</span>
-        <button id="lock-btn" style="background: none; border: none; color: var(--danger-color); cursor: pointer; font-weight: 600; font-size: 12px; font-family: var(--font-family); outline: none;">Lock</button>
-    </div>
-
-    <!-- Security Auth Overlay -->
-    <div id="auth-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: #08090b; display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 24px;">
-        <div style="background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 18px; padding: 32px 24px; width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 20px; text-align: center; backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);">
-            <div style="font-size: 48px;">🔒</div>
-            <h2 style="font-size: 22px; font-weight: 700; background: linear-gradient(135deg, #f3f4f6 30%, #a1a1aa 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Security Verification</h2>
-            <p style="color: var(--text-secondary); font-size: 14px; line-height: 1.5;">This control panel is password protected. Please enter the parental password to access.</p>
-            <input type="password" id="password-input" placeholder="Enter password" style="width: 100%; padding: 14px; background-color: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 12px; color: var(--text-primary); text-align: center; font-size: 16px; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--accent-color)'" onblur="this.style.borderColor='var(--border-color)'">
-            <button id="auth-btn" style="width: 100%; padding: 14px; background-color: var(--accent-color); border: none; border-radius: 12px; color: white; font-weight: 600; font-size: 15px; cursor: pointer; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='#2563eb'" onmouseout="this.style.backgroundColor='var(--accent-color)'">Unlock Panel</button>
-            <p id="auth-error" style="color: var(--danger-color); font-size: 13px; display: none; margin-top: -8px; font-weight: 500;">❌ Incorrect password. Please try again.</p>
+    <!-- Auth Overlay -->
+    <div id="auth-overlay" style="position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px;">
+        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 28px 24px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 16px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+                <div class="brand-mark">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <div>
+                    <h2 style="font-size:16px;font-weight:600;">Family Lock</h2>
+                    <p style="font-size:12px;color:var(--text-secondary);">Xác thực quyền quản trị</p>
+                </div>
+            </div>
+            <input type="password" id="password-input" class="text-input" placeholder="Nhập mật khẩu...">
+            <button id="auth-btn" class="btn-primary" style="width: 100%; padding: 9px;">Đăng nhập</button>
+            <p id="auth-error" style="color: var(--danger); font-size: 12px; display: none;">Mật khẩu không đúng.</p>
         </div>
     </div>
 
     <div class="container">
-        <header>
-            <h1>Family Lock Cleanup</h1>
-            <p class="subtitle">Magisk Module Control Panel • <span id="mod-version">v1.2.0</span></p>
+        <!-- Header -->
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-mark">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <div class="brand-text">
+                    <h1>Family Lock</h1>
+                    <p>Giám sát thiết bị · <span id="mod-version">v1.3.0</span></p>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <span class="status-indicator"><span class="dot"></span> Hệ thống hoạt động</span>
+                <button type="button" id="theme-toggle-btn" class="btn-secondary" onclick="toggleTheme()" style="display:inline-flex;align-items:center;gap:6px;" title="Đổi chủ đề Sáng / Tối">
+                    <span id="theme-icon"></span>
+                    <span id="theme-label">Sáng</span>
+                </button>
+                <div id="session-status" class="session-pill">
+                    <span>Tự khóa <b id="countdown-num" style="color: var(--text); font-family: var(--mono);">30</b>s</span>
+                    <span style="color: var(--border);">|</span>
+                    <button id="lock-btn" class="btn-link">Khóa ngay</button>
+                </div>
+            </div>
         </header>
 
-        <section class="net-card" id="net-card">
-            <div class="net-header">
-                <div class="net-title">
-                    <span>🛡️ Internet Firewall</span>
-                    <span id="net-clock" style="font-size: 11px; color: var(--text-secondary); font-weight: 400;"></span>
+        <!-- 4 KPI Overview Cards -->
+        <section class="kpi-grid">
+            <div class="kpi-card kpi-fw" id="kpi-fw-card">
+                <div class="kpi-label">
+                    <span style="display:inline-flex;align-items:center;gap:8px;"><span class="kpi-icon-badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>Tường lửa mạng</span>
+                    <span id="kpi-fw-clock" style="font-family:var(--mono);">--:--</span>
                 </div>
-                <span id="net-badge" class="net-badge open">🟢 Open</span>
+                <div class="kpi-value" id="kpi-fw-val">Đang tải...</div>
+                <div class="kpi-sub" id="kpi-fw-sub">Đang kiểm tra trạng thái</div>
             </div>
-            <div class="mode-group">
-                <button type="button" class="mode-btn" id="mode-off" onclick="setNetMode('OFF')">Unlock</button>
-                <button type="button" class="mode-btn" id="mode-auto" onclick="setNetMode('AUTO')">Auto Schedule</button>
-                <button type="button" class="mode-btn" id="mode-lock" onclick="setNetMode('LOCK')">Lock Now</button>
+            <div class="kpi-card kpi-st">
+                <div class="kpi-label">
+                    <span style="display:inline-flex;align-items:center;gap:8px;"><span class="kpi-icon-badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>Tắt màn hình</span>
+                </div>
+                <div class="kpi-value" id="kpi-st-val">Đang tải...</div>
+                <div class="kpi-sub" id="kpi-st-sub">Đang kiểm tra cấu hình</div>
             </div>
-            <div class="schedule-row">
-                <label class="time-field">
-                    <span>From</span>
-                    <input type="time" id="net-start" value="22:00">
-                </label>
-                <label class="time-field">
-                    <span>To</span>
-                    <input type="time" id="net-end" value="06:00">
-                </label>
-                <button type="button" class="save-btn" id="net-save-btn" onclick="saveNetSchedule()">Save</button>
+            <div class="kpi-card kpi-loc">
+                <div class="kpi-label">
+                    <span style="display:inline-flex;align-items:center;gap:8px;"><span class="kpi-icon-badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>Sử dụng thực tế</span>
+                </div>
+                <div class="kpi-value" id="kpi-loc-val">0 giây</div>
+                <div class="kpi-sub" id="kpi-loc-sub">Hôm nay · 0 ứng dụng</div>
+            </div>
+            <div class="kpi-card kpi-app">
+                <div class="kpi-label">
+                    <span style="display:inline-flex;align-items:center;gap:8px;"><span class="kpi-icon-badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span>Ứng dụng bảo vệ</span>
+                </div>
+                <div class="kpi-value" id="kpi-app-val">0</div>
+                <div class="kpi-sub" id="kpi-app-sub">0 Chặn nền / 0 Vẽ đè</div>
             </div>
         </section>
 
-        <!-- Family Link Policy Monitor & Gmail Alert Card -->
-        <section class="net-card" id="fl-card">
-            <div class="net-header">
-                <div class="net-title">
-                    <span>📊 Family Link Monitor</span>
-                    <span id="fl-last-scan" style="font-size: 11px; color: var(--text-secondary); font-weight: 400;"></span>
-                </div>
-                <button type="button" class="fl-sub-btn" id="fl-refresh-btn" onclick="fetchFlStatus(true)">🔄 Quét DB</button>
-            </div>
-
-            <div class="fl-tabs">
-                <button type="button" class="fl-tab-btn active" id="fl-tab-limits" onclick="switchFlTab('limits')">⏱️ Giới hạn (<span id="fl-limit-count">0</span>)</button>
-                <button type="button" class="fl-tab-btn" id="fl-tab-local" onclick="switchFlTab('local')">📱 Local Log</button>
-                <button type="button" class="fl-tab-btn" id="fl-tab-history" onclick="switchFlTab('history')">📜 Cũ → Mới (<span id="fl-hist-count">0</span>)</button>
-                <button type="button" class="fl-tab-btn" id="fl-tab-webhook" onclick="switchFlTab('webhook')">📧 Gmail</button>
-            </div>
-
-            <!-- Panel 1: Current Limits -->
-            <div class="fl-panel active" id="fl-panel-limits">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;background:rgba(255,255,255,0.025);border:1px solid var(--border-color);border-radius:10px;flex-wrap:wrap;">
-                    <span style="font-size:12px;color:var(--text-secondary);">📱 Sáng màn hình Local: <b id="fl-limits-screen" style="color:#60a5fa;">0p</b></span>
-                    <div style="display:flex;align-items:center;gap:6px;">
-                        <span style="font-size:12px;color:var(--text-secondary);">🔒 Khóa theo Local</span>
-                        <label class="switch">
-                            <input type="checkbox" id="fl-local-enforce" onchange="toggleLocalEnforce(this)">
-                            <span class="slider"></span>
-                        </label>
+        <!-- 40 / 60 Dashboard Grid -->
+        <div class="dashboard-grid">
+            <!-- Left Column (40%): System Controls & Monitoring -->
+            <div class="col-stack">
+                <!-- System Controls -->
+                <section class="surface-card">
+                    <div class="card-header">
+                        <span class="card-title" style="display:inline-flex;align-items:center;gap:8px;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                            Điều khiển hệ thống
+                        </span>
+                        <span class="card-meta" id="net-clock"></span>
                     </div>
-                </div>
-                <div id="fl-limits-list" class="fl-list">
-                    <div class="empty-state" style="padding:18px;">Đang tải danh sách giới hạn...</div>
-                </div>
-                <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">🔓 Luôn cho phép (Always Allowed):</div>
-                <div id="fl-always-list" class="fl-chip-wrap"></div>
-                <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">📅 Tổng thời gian/ngày:</div>
-                <div id="fl-screen-list" class="fl-chip-wrap"></div>
+
+                    <!-- Firewall Block -->
+                    <div class="section-block">
+                        <div class="row-between">
+                            <div>
+                                <div class="field-label" style="display:inline-flex;align-items:center;gap:6px;">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                    Tường lửa Internet
+                                </div>
+                                <div class="field-hint" id="net-mode-hint">Chặn kết nối ngoài Family Link</div>
+                            </div>
+                            <span class="card-meta" id="net-badge"><span class="dot"></span> Đang mở</span>
+                        </div>
+                        <div class="segmented">
+                            <button type="button" class="seg-btn" id="mode-off" onclick="setNetMode('OFF')">Mở mạng</button>
+                            <button type="button" class="seg-btn" id="mode-auto" onclick="setNetMode('AUTO')">Theo lịch</button>
+                            <button type="button" class="seg-btn" id="mode-lock" onclick="setNetMode('LOCK')">Khóa ngay</button>
+                        </div>
+                        <div class="schedule-row">
+                            <label class="time-field">
+                                <span>Từ</span>
+                                <input type="time" id="net-start" value="22:00">
+                            </label>
+                            <label class="time-field">
+                                <span>Đến</span>
+                                <input type="time" id="net-end" value="06:00">
+                            </label>
+                            <button type="button" class="btn-primary" id="net-save-btn" onclick="saveNetSchedule()">Lưu lịch</button>
+                        </div>
+                    </div>
+
+                    <!-- Screen Timeout Block -->
+                    <div class="section-block">
+                        <div class="row-between">
+                            <div>
+                                <div class="field-label" style="display:inline-flex;align-items:center;gap:6px;">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                    Tắt màn hình khi không chạm
+                                </div>
+                                <div class="field-hint">Chống để sáng màn hình vô hạn</div>
+                            </div>
+                            <span class="card-meta" id="st-badge">2 phút</span>
+                        </div>
+                        <div class="segmented cols-6">
+                            <button type="button" class="seg-btn" id="st-60000" onclick="setScreenTimeout(60000)">1p</button>
+                            <button type="button" class="seg-btn" id="st-120000" onclick="setScreenTimeout(120000)">2p</button>
+                            <button type="button" class="seg-btn" id="st-300000" onclick="setScreenTimeout(300000)">5p</button>
+                            <button type="button" class="seg-btn" id="st-900000" onclick="setScreenTimeout(900000)">15p</button>
+                            <button type="button" class="seg-btn" id="st-1800000" onclick="setScreenTimeout(1800000)">30p</button>
+                            <button type="button" class="seg-btn" id="st-0" onclick="setScreenTimeout(0)">Không ép</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Monitoring -->
+                <section class="surface-card">
+                    <div class="card-header">
+                        <span class="card-title" style="display:inline-flex;align-items:center;gap:8px;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                            Giám sát thời gian
+                        </span>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span class="card-meta" id="fl-last-scan"></span>
+                            <button type="button" class="btn-secondary" id="fl-refresh-btn" onclick="fetchFlStatus(true)">Quét DB</button>
+                        </div>
+                    </div>
+
+                    <div class="tabs-bar">
+                        <button type="button" class="tab-btn active" id="fl-tab-limits" onclick="switchFlTab('limits')">Giới hạn<span class="tab-count" id="fl-limit-count">0</span></button>
+                        <button type="button" class="tab-btn" id="fl-tab-local" onclick="switchFlTab('local')">Nhật ký Local</button>
+                        <button type="button" class="tab-btn" id="fl-tab-history" onclick="switchFlTab('history')">Lịch sử<span class="tab-count" id="fl-hist-count">0</span></button>
+                        <button type="button" class="tab-btn" id="fl-tab-webhook" onclick="switchFlTab('webhook')">Gmail</button>
+                    </div>
+
+                    <!-- Tab 1: Limits -->
+                    <div class="tab-panel active" id="fl-panel-limits">
+                        <div class="flat-row" style="background: rgba(255,255,255,0.015);">
+                            <span class="field-hint">Tự khóa app khi vượt mốc Local</span>
+                            <label class="switch">
+                                <input type="checkbox" id="fl-local-enforce" onchange="toggleLocalEnforce(this)">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div id="fl-limits-list" class="scroll-area">
+                            <div class="empty-state">Đang tải dữ liệu giới hạn...</div>
+                        </div>
+                        <div class="section-block" style="border-top:1px solid var(--border); gap:10px;">
+                            <div>
+                                <div class="field-hint" style="margin-bottom:6px;">Luôn cho phép (Always Allowed)</div>
+                                <div id="fl-always-list" class="tag-list"></div>
+                            </div>
+                            <div>
+                                <div class="field-hint" style="margin-bottom:6px;">Tổng thời gian/ngày (Family Link)</div>
+                                <div id="fl-screen-list" class="tag-list"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Local Log -->
+                    <div class="tab-panel" id="fl-panel-local">
+                        <div class="flat-row" style="background: rgba(255,255,255,0.015);">
+                            <span class="field-hint">Sáng màn hình hôm nay: <b id="fl-local-screen" style="color:var(--text);">0 giây</b></span>
+                            <button type="button" class="btn-secondary" onclick="clearLocalUsage()">Đặt lại</button>
+                        </div>
+                        <div class="flat-row" style="padding:8px 18px;font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.4px;">
+                            <span>Ứng dụng đã chạy hôm nay</span>
+                            <span>Thực tế / FL</span>
+                        </div>
+                        <div id="fl-local-apps-list" class="scroll-area" style="max-height:200px;">
+                            <div class="empty-state">Chưa có dữ liệu local.</div>
+                        </div>
+                        <div class="flat-row" style="border-top:1px solid var(--border);padding:8px 18px;font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.4px;">
+                            <span>Phiên sử dụng gần nhất</span>
+                            <span>Thời lượng</span>
+                        </div>
+                        <div id="fl-local-sess-list" class="scroll-area" style="max-height:200px;">
+                            <div class="empty-state">Chưa có phiên nào được ghi nhận.</div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 3: History -->
+                    <div class="tab-panel" id="fl-panel-history">
+                        <div class="flat-row" style="background: rgba(255,255,255,0.015);">
+                            <span class="field-hint">Thay đổi chính sách (Cũ → Mới)</span>
+                            <button type="button" class="btn-secondary" onclick="clearFlHistory()">Xóa lịch sử</button>
+                        </div>
+                        <div id="fl-history-list" class="scroll-area">
+                            <div class="empty-state">Chưa có thay đổi nào được ghi nhận.</div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 4: Gmail Webhook -->
+                    <div class="tab-panel" id="fl-panel-webhook">
+                        <div class="section-block">
+                            <div>
+                                <div class="field-hint" style="margin-bottom:5px;">URL Google Apps Script Webhook</div>
+                                <input type="url" id="fl-webhook-url" class="text-input" placeholder="https://script.google.com/macros/s/.../exec">
+                            </div>
+                            <div>
+                                <div class="field-hint" style="margin-bottom:5px;">Email nhận cảnh báo</div>
+                                <input type="email" id="fl-email-to" class="text-input" placeholder="dangtrandang@gmail.com">
+                            </div>
+                            <div class="row-between">
+                                <span class="field-label">Bật cảnh báo tự động</span>
+                                <label class="switch">
+                                    <input type="checkbox" id="fl-mon-enabled" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div style="display:flex;gap:8px;margin-top:4px;">
+                                <button type="button" class="btn-primary" id="fl-save-btn" style="flex:1;" onclick="saveFlWebhook()">Lưu cấu hình</button>
+                                <button type="button" class="btn-secondary" id="fl-test-btn" onclick="testFlWebhook()">Gửi mail thử</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
             </div>
 
-            <!-- Panel 2: Local Tracker & Bypass Cross-Reference -->
-            <div class="fl-panel" id="fl-panel-local">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <span style="font-size:12px;color:var(--text-secondary);">Sáng màn hình Local: <b id="fl-local-screen" style="color:#60a5fa;">0p</b></span>
-                    <button type="button" class="fl-sub-btn" onclick="clearLocalUsage()">🗑️ Reset hôm nay</button>
-                </div>
-                <div style="font-size:11px;color:var(--text-secondary);">📊 Đối chiếu app đã chạy hôm nay (Local vs Family Link):</div>
-                <div id="fl-local-apps-list" class="fl-list" style="max-height:170px;">
-                    <div class="empty-state" style="padding:14px;">Chưa có dữ liệu local (đợi ~60s flush).</div>
-                </div>
-                <div style="font-size:11px;color:var(--text-secondary);">🕒 Nhật ký phiên sử dụng gần nhất:</div>
-                <div id="fl-local-sess-list" class="fl-list" style="max-height:170px;">
-                    <div class="empty-state" style="padding:14px;">Chưa có phiên nào được ghi nhận.</div>
-                </div>
-            </div>
+            <!-- Right Column (60%): Application Management -->
+            <div class="col-stack">
+                <section class="surface-card">
+                    <div class="card-header">
+                        <span class="card-title" style="display:inline-flex;align-items:center;gap:8px;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                            Quản lý ứng dụng
+                        </span>
+                        <span class="card-meta" id="app-count-pill">0 ứng dụng</span>
+                    </div>
 
-            <!-- Panel 2: Change History (Old -> New) -->
-            <div class="fl-panel" id="fl-panel-history">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <span style="font-size:12px;color:var(--text-secondary);">Mọi thay đổi giới hạn đều được ghi lại tự động</span>
-                    <button type="button" class="fl-sub-btn" onclick="clearFlHistory()">🗑️ Xóa</button>
-                </div>
-                <div id="fl-history-list" class="fl-list">
-                    <div class="empty-state" style="padding:18px;">Chưa có thay đổi nào được ghi nhận.</div>
-                </div>
-            </div>
+                    <div class="app-toolbar">
+                        <div class="search-wrap">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                            <input type="text" id="search" placeholder="Tìm tên ứng dụng hoặc gói..." autocomplete="off">
+                        </div>
+                        <div class="filter-group">
+                            <button type="button" class="filter-btn active" id="flt-all" onclick="setAppFilter('all')">Tất cả</button>
+                            <button type="button" class="filter-btn" id="flt-bg" onclick="setAppFilter('bg')">Chặn nền</button>
+                            <button type="button" class="filter-btn" id="flt-overlay" onclick="setAppFilter('overlay')">Vẽ đè</button>
+                            <button type="button" class="filter-btn" id="flt-net" onclick="setAppFilter('net')">Mạng</button>
+                        </div>
+                    </div>
 
-            <!-- Panel 3: Gmail Webhook Settings -->
-            <div class="fl-panel" id="fl-panel-webhook">
-                <label style="font-size:12px;color:var(--text-secondary);">Google Apps Script Webhook URL</label>
-                <input type="url" id="fl-webhook-url" class="fl-input" placeholder="https://script.google.com/macros/s/.../exec">
-                <label style="font-size:12px;color:var(--text-secondary);">Email nhận cảnh báo</label>
-                <input type="email" id="fl-email-to" class="fl-input" placeholder="dangtrandang@gmail.com">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;">
-                    <span style="font-size:13px;">Bật cảnh báo Gmail tự động</span>
-                    <label class="switch">
-                        <input type="checkbox" id="fl-mon-enabled" checked>
-                        <span class="slider"></span>
-                    </label>
-                </div>
-                <div style="display:flex;gap:8px;margin-top:6px;">
-                    <button type="button" class="save-btn" id="fl-save-btn" style="flex:1;" onclick="saveFlWebhook()">💾 Lưu cấu hình</button>
-                    <button type="button" class="fl-sub-btn" id="fl-test-btn" style="padding:9px 12px;" onclick="testFlWebhook()">📧 Gửi mail test</button>
-                </div>
-            </div>
-        </section>
+                    <div class="app-table-head">
+                        <span>Ứng dụng</span>
+                        <span style="text-align:center;">Chặn nền</span>
+                        <span style="text-align:center;">Mạng</span>
+                        <span style="text-align:center;">Vẽ đè</span>
+                    </div>
 
-        <div class="search-box">
-            <svg viewBox="0 0 24 24">
-                <path d="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"/>
-            </svg>
-            <input type="text" id="search" placeholder="Search applications..." autocomplete="off">
+                    <main id="app-container" class="scroll-area tall">
+                        <div class="loading-overlay">
+                            <div class="spinner"></div>
+                        </div>
+                    </main>
+                </section>
+            </div>
         </div>
-
-        <main id="app-container" class="card-list">
-            <div class="loading-overlay">
-                <div class="spinner"></div>
-            </div>
-        </main>
     </div>
 
-    <div id="toast" class="toast">Status updated</div>
+    <div id="toast" class="toast">Updated</div>
 
     <script>
         const appContainer = document.getElementById('app-container');
@@ -760,21 +1155,21 @@
         const sessionStatus = document.getElementById('session-status');
         const countdownNum = document.getElementById('countdown-num');
         const lockBtn = document.getElementById('lock-btn');
-        let allApps = [];
 
-        // Check authentication state in sessionStorage with 30s inactivity check
+        let allApps = [];
+        let activeAppFilter = 'all';
+        let dynamicAppLabels = {};
+
         function getStoredPassword() {
             const pw = sessionStorage.getItem('familylock_pw') || '';
             const lastActive = sessionStorage.getItem('familylock_last_active') || '0';
             if (pw && (Date.now() - parseInt(lastActive) > 30000)) {
-                // Expired
                 logout(true);
                 return '';
             }
             return pw;
         }
 
-        // Clear session and lock the panel
         function logout(isAuto = false) {
             sessionStorage.removeItem('familylock_pw');
             sessionStorage.removeItem('familylock_last_active');
@@ -782,96 +1177,85 @@
             authOverlay.style.display = 'flex';
             sessionStatus.style.display = 'none';
             appContainer.innerHTML = '<div class="loading-overlay"><div class="spinner"></div></div>';
-            showToast(isAuto ? 'Session expired. Please log in again.' : 'Session locked.');
+            showToast(isAuto ? 'Phiên đăng nhập đã hết hạn.' : 'Đã khóa bảng điều khiển.');
         }
 
-        // Reset the inactivity timer on user action
         function resetActiveTimer() {
             if (sessionStorage.getItem('familylock_pw')) {
                 sessionStorage.setItem('familylock_last_active', Date.now().toString());
             }
         }
 
-        // Monitor activity events to keep the session alive up to 30s
         ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'click'].forEach(evt => {
             document.addEventListener(evt, resetActiveTimer, { passive: true });
         });
 
-        // Background checker to log out if inactive for more than 30s, and update countdown
         setInterval(() => {
             const pw = sessionStorage.getItem('familylock_pw');
             if (pw) {
                 const lastActive = parseInt(sessionStorage.getItem('familylock_last_active') || '0');
                 const elapsed = Date.now() - lastActive;
                 const remaining = Math.max(0, Math.ceil((30000 - elapsed) / 1000));
-                
                 sessionStatus.style.display = 'flex';
                 countdownNum.textContent = remaining;
-
-                if (elapsed > 30000) {
-                    logout(true);
-                }
+                if (elapsed > 30000) logout(true);
             } else {
                 sessionStatus.style.display = 'none';
             }
         }, 1000);
 
-        // Bind Lock Button Click
         lockBtn.addEventListener('click', () => logout(false));
 
-        // Fetch installed packages on load
         async function fetchApps() {
             const pw = getStoredPassword();
             if (!pw) {
                 authOverlay.style.display = 'flex';
                 return;
             }
-            
             try {
                 const response = await fetch(`/cgi-bin/api.sh?action=list&pw=${encodeURIComponent(pw)}`);
                 const data = await response.json();
                 if (data.status === 'success') {
-                    resetActiveTimer(); // Initialize timer
+                    resetActiveTimer();
                     authOverlay.style.display = 'none';
                     if (data.version) document.getElementById('mod-version').textContent = data.version;
-                    allApps = data.apps;
-                    renderApps(allApps);
+                    allApps = data.apps || [];
+                    updateAppKpi();
+                    applyAppFilterAndRender();
                     fetchNetStatus();
+                    fetchScreenTimeout();
                     fetchFlStatus(false);
                 } else {
-                    // Stored password was invalid, clear and show overlay
                     sessionStorage.removeItem('familylock_pw');
                     sessionStorage.removeItem('familylock_last_active');
                     authOverlay.style.display = 'flex';
-                    showError('Unauthorized access.');
+                    showError('Không có quyền truy cập.');
                 }
             } catch (err) {
                 console.error(err);
-                showError('Could not connect to API server.');
+                showError('Không kết nối được tới API.');
             }
         }
 
-        // Handle Unlock Click
         async function handleAuth() {
             const pw = passwordInput.value;
             if (!pw) return;
-            
             authBtn.disabled = true;
-            authBtn.textContent = 'Verifying...';
+            authBtn.textContent = 'Đang kiểm tra...';
             authError.style.display = 'none';
-            
             try {
                 const response = await fetch(`/cgi-bin/api.sh?action=list&pw=${encodeURIComponent(pw)}`);
                 const data = await response.json();
-                
                 if (data.status === 'success') {
                     sessionStorage.setItem('familylock_pw', pw);
                     sessionStorage.setItem('familylock_last_active', Date.now().toString());
                     authOverlay.style.display = 'none';
                     if (data.version) document.getElementById('mod-version').textContent = data.version;
-                    allApps = data.apps;
-                    renderApps(allApps);
+                    allApps = data.apps || [];
+                    updateAppKpi();
+                    applyAppFilterAndRender();
                     fetchNetStatus();
+                    fetchScreenTimeout();
                     fetchFlStatus(false);
                 } else {
                     authError.style.display = 'block';
@@ -879,10 +1263,10 @@
                 }
             } catch (err) {
                 console.error(err);
-                alert('Connection error occurred.');
+                alert('Lỗi kết nối tới hệ thống.');
             } finally {
                 authBtn.disabled = false;
-                authBtn.textContent = 'Unlock Panel';
+                authBtn.textContent = 'Đăng nhập';
             }
         }
 
@@ -891,15 +1275,11 @@
             if (e.key === 'Enter') handleAuth();
         });
 
-        // Get readable app name from package name (prefers dynamic real labels from device)
-        let dynamicAppLabels = {};
         function getAppLabel(pkg) {
             if (dynamicAppLabels[pkg]) return dynamicAppLabels[pkg];
             let parts = pkg.split('.');
             let name = parts[parts.length - 1];
-            if (name === 'android' && parts.length > 1) {
-                name = parts[parts.length - 2];
-            }
+            if (name === 'android' && parts.length > 1) name = parts[parts.length - 2];
             name = name.charAt(0).toUpperCase() + name.slice(1);
             name = name.replace(/[-_]/g, ' ');
             if (pkg.includes('com.zing.zalo')) return 'Zalo';
@@ -911,131 +1291,122 @@
             return name;
         }
 
-        // Render the apps list
-        function renderApps(apps) {
+        function updateAppKpi() {
+            const bgCount = allApps.filter(a => a.bg_blocked).length;
+            const ovlBlockedCount = allApps.filter(a => a.has_overlay && !a.enabled).length;
+            document.getElementById('kpi-app-val').textContent = `${allApps.length}`;
+            document.getElementById('kpi-app-sub').textContent = `${bgCount} Chặn nền / ${ovlBlockedCount} Vẽ đè`;
+        }
+
+        function setAppFilter(filterKey) {
+            activeAppFilter = filterKey;
+            ['all', 'bg', 'overlay', 'net'].forEach(k => {
+                const el = document.getElementById(`flt-${k}`);
+                if (el) el.className = 'filter-btn' + (k === filterKey ? ' active' : '');
+            });
+            applyAppFilterAndRender();
+        }
+
+        function applyAppFilterAndRender() {
+            const query = searchInput.value.trim().toLowerCase();
+            const filtered = allApps.filter(app => {
+                if (activeAppFilter === 'bg' && !app.bg_blocked) return false;
+                if (activeAppFilter === 'overlay' && !app.has_overlay) return false;
+                if (activeAppFilter === 'net' && !app.net_whitelisted) return false;
+                if (!query) return true;
+                if (query === 'overlay') return app.has_overlay;
+                if (query === 'bg') return app.bg_blocked;
+                return getAppLabel(app.package).toLowerCase().includes(query) || app.package.toLowerCase().includes(query);
+            });
+            renderApps(filtered, query);
+        }
+
+        searchInput.addEventListener('input', applyAppFilterAndRender);
+
+        function renderApps(apps, query = '') {
+            document.getElementById('app-count-pill').textContent = `${apps.length} ứng dụng`;
             appContainer.innerHTML = '';
-            
+
             if (apps.length === 0) {
-                appContainer.innerHTML = '<div class="empty-state">No third-party apps found.</div>';
+                const names = { all: 'Tất cả', bg: 'Chặn nền', overlay: 'Vẽ đè', net: 'Mạng' };
+                const msg = query
+                    ? `Không có ứng dụng khớp "${query}" trong bộ lọc ${names[activeAppFilter]}.`
+                    : `Không có ứng dụng nào trong bộ lọc ${names[activeAppFilter]}.`;
+                appContainer.innerHTML = `<div class="empty-state">${msg}</div>`;
                 return;
             }
 
             apps.forEach(app => {
                 const label = getAppLabel(app.package);
-                const letter = label.charAt(0);
-                
-                const overlayTag = app.has_overlay
-                    ? `<span style="font-size: 11px; padding: 2px 8px; border-radius: 20px; background-color: rgba(59, 130, 246, 0.16); color: #60a5fa; font-weight: 600;">🪟 Overlay</span>`
-                    : '';
 
-                const statusBadge = app.has_overlay
-                    ? (app.enabled
-                        ? `<span style="font-size: 11px; padding: 2px 8px; border-radius: 20px; background-color: rgba(16, 185, 129, 0.15); color: var(--success-color); font-weight: 600;">🟢 Active</span>`
-                        : `<span style="font-size: 11px; padding: 2px 8px; border-radius: 20px; background-color: rgba(239, 68, 68, 0.15); color: var(--danger-color); font-weight: 600;">🔴 Blocked</span>`)
-                    : '';
-
-                const netBadge = app.net_whitelisted
-                    ? `<span style="font-size: 11px; padding: 2px 8px; border-radius: 20px; background-color: rgba(16, 185, 129, 0.15); color: var(--success-color); font-weight: 600;">🌐 Net Allowed</span>`
-                    : '';
-
-                const bgBadge = app.bg_blocked
-                    ? `<span style="font-size: 11px; padding: 2px 8px; border-radius: 20px; background-color: rgba(245, 158, 11, 0.15); color: #fbbf24; font-weight: 600;">📵 Bg Blocked</span>`
-                    : '';
-
-                const overlaySwitch = app.has_overlay
-                    ? `<div style="display: flex; flex-direction: column; align-items: center; gap: 3px;">
-                            <span style="font-size: 10px; color: var(--text-secondary);">Overlay</span>
-                            <label class="switch" title="Allow/Block overlay capability">
-                                <input type="checkbox" ${app.whitelisted ? 'checked' : ''} onchange="toggleApp('${app.package}', this)">
-                                <span class="slider"></span>
-                            </label>
-                       </div>`
-                    : '';
-
-                const netSwitch = `
-                    <div style="display: flex; flex-direction: column; align-items: center; gap: 3px;">
-                        <span style="font-size: 10px; color: var(--text-secondary);">Net</span>
-                        <label class="switch" title="Allow internet even when Firewall is locked">
-                            <input type="checkbox" ${app.net_whitelisted ? 'checked' : ''} onchange="toggleNetApp('${app.package}', this)">
-                            <span class="slider"></span>
-                        </label>
-                    </div>`;
-
-                const bgSwitch = `
-                    <div style="display: flex; flex-direction: column; align-items: center; gap: 3px;">
-                        <span style="font-size: 10px; color: var(--text-secondary);">Bg Block</span>
-                        <label class="switch" title="Chặn chạy ngầm / Widget (chỉ cho chạy khi mở app trên màn hình)">
+                const bgCell = `
+                    <div class="ctrl-cell">
+                        <label class="switch" title="Chặn chạy nền / Widget">
                             <input type="checkbox" ${app.bg_blocked ? 'checked' : ''} onchange="toggleBgApp('${app.package}', this)">
                             <span class="slider"></span>
                         </label>
+                        <span class="ctrl-text ${app.bg_blocked ? 'warn' : ''}">${app.bg_blocked ? 'Đang chặn' : 'Tắt'}</span>
                     </div>`;
 
-                const item = document.createElement('div');
-                item.className = 'app-item';
-                item.innerHTML = `
-                    <div class="app-info">
-                        <div class="app-icon">${letter}</div>
-                        <div class="app-details">
-                            <span class="app-name">${label}</span>
-                            <span class="app-package">${app.package}</span>
-                            <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;">
-                                ${overlayTag}${statusBadge}${netBadge}${bgBadge}
-                            </div>
-                        </div>
+                const netCell = `
+                    <div class="ctrl-cell">
+                        <label class="switch" title="Cho phép mạng khi tường lửa khóa">
+                            <input type="checkbox" ${app.net_whitelisted ? 'checked' : ''} onchange="toggleNetApp('${app.package}', this)">
+                            <span class="slider"></span>
+                        </label>
+                        <span class="ctrl-text ${app.net_whitelisted ? 'on' : ''}">${app.net_whitelisted ? 'Cho phép' : 'Mặc định'}</span>
+                    </div>`;
+
+                const ovlCell = app.has_overlay ? `
+                    <div class="ctrl-cell">
+                        <label class="switch" title="Vẽ đè cửa sổ nổi">
+                            <input type="checkbox" ${app.whitelisted ? 'checked' : ''} onchange="toggleApp('${app.package}', this)">
+                            <span class="slider"></span>
+                        </label>
+                        <span class="ctrl-text ${app.whitelisted ? 'on' : ''}">${app.whitelisted ? 'Cho phép' : 'Đang chặn'}</span>
+                    </div>` : `<div class="ctrl-cell"><span class="ctrl-text">Không có</span></div>`;
+
+                const row = document.createElement('div');
+                row.className = 'app-row';
+                row.innerHTML = `
+                    <div class="app-identity">
+                        <span class="app-name">${label}</span>
+                        <span class="app-pkg">${app.package}</span>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
-                        ${bgSwitch}
-                        ${netSwitch}
-                        ${overlaySwitch}
-                    </div>
+                    ${bgCell}
+                    ${netCell}
+                    ${ovlCell}
                 `;
-                appContainer.appendChild(item);
+                appContainer.appendChild(row);
             });
         }
 
-        // Search/Filter function
-        searchInput.addEventListener('input', (e) => {
-            const query = e.target.value.toLowerCase();
-            const filtered = allApps.filter(app => {
-                const label = getAppLabel(app.package).toLowerCase();
-                if (query === 'overlay') return app.has_overlay;
-                if (query === 'bg') return app.bg_blocked;
-                return label.includes(query) || app.package.toLowerCase().includes(query);
-            });
-            renderApps(filtered);
-        });
-
-        // Toggle whitelist action
         async function toggleApp(packageName, checkbox) {
             checkbox.disabled = true;
             const pw = getStoredPassword();
             try {
                 const response = await fetch(`/cgi-bin/api.sh?action=toggle&package=${packageName}&pw=${encodeURIComponent(pw)}`);
                 const data = await response.json();
-                
                 if (data.status === 'success') {
                     const app = allApps.find(a => a.package === packageName);
                     if (app) {
                         app.whitelisted = (data.action === 'added');
+                        app.enabled = app.whitelisted;
                     }
-                    showToast(
-                        data.action === 'added'
-                            ? `🪟 Đã CHO PHÉP ${getAppLabel(packageName)} vẽ đè (Overlay)`
-                            : `🔴 Đã CHẶN ${getAppLabel(packageName)} vẽ đè (Overlay)`
-                    );
-                    // Trigger a delayed fetch to let the system AppOps state update and refresh the UI badges
+                    updateAppKpi();
+                    applyAppFilterAndRender();
+                    showToast(data.action === 'added'
+                        ? `Đã cho phép vẽ đè: ${getAppLabel(packageName)}`
+                        : `Đã chặn vẽ đè: ${getAppLabel(packageName)}`);
                     setTimeout(fetchApps, 500);
                 } else {
                     checkbox.checked = !checkbox.checked;
-                    showToast(data.message || 'Error updating package.');
+                    showToast(data.message || 'Lỗi cập nhật vẽ đè.');
                 }
             } catch (err) {
-                console.error(err);
                 checkbox.checked = !checkbox.checked;
-                showToast('Failed to connect to system API.');
-            } finally {
-                checkbox.disabled = false;
-            }
+                showToast('Lỗi kết nối API.');
+            } finally { checkbox.disabled = false; }
         }
 
         async function toggleNetApp(packageName, checkbox) {
@@ -1046,32 +1417,20 @@
                 const data = await response.json();
                 if (data.status === 'success') {
                     const app = allApps.find(a => a.package === packageName);
-                    if (app) {
-                        app.net_whitelisted = (data.action === 'added');
-                    }
-                    showToast(
-                        data.action === 'added'
-                            ? `🌐 Đã CHO PHÉP ${getAppLabel(packageName)} dùng Internet`
-                            : `🚫 Đã CHẶN ${getAppLabel(packageName)} dùng Internet khi khóa mạng`
-                    );
-                    renderApps(allApps.filter(a => {
-                        const q = searchInput.value.toLowerCase();
-                        if (!q) return true;
-                        if (q === 'overlay') return a.has_overlay;
-                        if (q === 'bg') return a.bg_blocked;
-                        return getAppLabel(a.package).toLowerCase().includes(q) || a.package.toLowerCase().includes(q);
-                    }));
+                    if (app) app.net_whitelisted = (data.action === 'added');
+                    updateAppKpi();
+                    applyAppFilterAndRender();
+                    showToast(data.action === 'added'
+                        ? `Đã mở mạng cho ${getAppLabel(packageName)}`
+                        : `Đã khóa mạng theo tường lửa: ${getAppLabel(packageName)}`);
                 } else {
                     checkbox.checked = !checkbox.checked;
-                    showToast(data.message || 'Error updating net whitelist.');
+                    showToast(data.message || 'Lỗi cập nhật mạng.');
                 }
             } catch (err) {
-                console.error(err);
                 checkbox.checked = !checkbox.checked;
-                showToast('Failed to connect to system API.');
-            } finally {
-                checkbox.disabled = false;
-            }
+                showToast('Lỗi kết nối API.');
+            } finally { checkbox.disabled = false; }
         }
 
         async function toggleBgApp(packageName, checkbox) {
@@ -1082,32 +1441,20 @@
                 const data = await response.json();
                 if (data.status === 'success') {
                     const app = allApps.find(a => a.package === packageName);
-                    if (app) {
-                        app.bg_blocked = (data.action === 'added');
-                    }
-                    showToast(
-                        data.action === 'added'
-                            ? `📵 Đã CHẶN ${getAppLabel(packageName)} chạy ngầm / Widget`
-                            : `🎵 Đã CHO PHÉP ${getAppLabel(packageName)} chạy ngầm`
-                    );
-                    renderApps(allApps.filter(a => {
-                        const q = searchInput.value.toLowerCase();
-                        if (!q) return true;
-                        if (q === 'overlay') return a.has_overlay;
-                        if (q === 'bg') return a.bg_blocked;
-                        return getAppLabel(a.package).toLowerCase().includes(q) || a.package.toLowerCase().includes(q);
-                    }));
+                    if (app) app.bg_blocked = (data.action === 'added');
+                    updateAppKpi();
+                    applyAppFilterAndRender();
+                    showToast(data.action === 'added'
+                        ? `Đã bật chặn nền: ${getAppLabel(packageName)}`
+                        : `Đã tắt chặn nền: ${getAppLabel(packageName)}`);
                 } else {
                     checkbox.checked = !checkbox.checked;
-                    showToast(data.message || 'Error updating background block list.');
+                    showToast(data.message || 'Lỗi cập nhật chặn nền.');
                 }
             } catch (err) {
-                console.error(err);
                 checkbox.checked = !checkbox.checked;
-                showToast('Failed to connect to system API.');
-            } finally {
-                checkbox.disabled = false;
-            }
+                showToast('Lỗi kết nối API.');
+            } finally { checkbox.disabled = false; }
         }
 
         let toastTimer = null;
@@ -1115,42 +1462,48 @@
             if (toastTimer) clearTimeout(toastTimer);
             toast.textContent = message;
             toast.classList.add('show');
-            toastTimer = setTimeout(() => {
-                toast.classList.remove('show');
-            }, 3000);
+            toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
         }
 
         function showError(msg) {
-            appContainer.innerHTML = `<div class="empty-state" style="color:#ef4444;">${msg}</div>`;
+            appContainer.innerHTML = `<div class="empty-state" style="color:var(--danger);">${msg}</div>`;
         }
 
-        // --- Internet Firewall Controls ---
-        let currentNetMode = 'OFF';
-
+        // --- Internet Firewall ---
         function renderNetStatus(data) {
-            currentNetMode = data.mode || 'OFF';
+            const mode = data.mode || 'OFF';
             const badge = document.getElementById('net-badge');
             const clock = document.getElementById('net-clock');
             const startEl = document.getElementById('net-start');
             const endEl = document.getElementById('net-end');
 
             if (data.current_time) {
-                clock.textContent = `(${data.current_time})`;
+                clock.textContent = data.current_time;
+                document.getElementById('kpi-fw-clock').textContent = data.current_time;
             }
             if (data.start) startEl.value = data.start;
             if (data.end) endEl.value = data.end;
 
+            const kpiCard = document.getElementById('kpi-fw-card');
+            const kpiVal = document.getElementById('kpi-fw-val');
+            const kpiSub = document.getElementById('kpi-fw-sub');
             if (data.locked) {
-                badge.className = 'net-badge locked';
-                badge.textContent = '🔴 Locked (Family Only)';
+                badge.innerHTML = '<span class="dot danger"></span> Đang khóa';
+                kpiVal.textContent = 'Đang khóa';
+                if (kpiCard) kpiCard.className = 'kpi-card kpi-fw';
             } else {
-                badge.className = 'net-badge open';
-                badge.textContent = '🟢 Network Open';
+                badge.innerHTML = '<span class="dot"></span> Đang mở';
+                kpiVal.textContent = 'Đang mở';
+                if (kpiCard) kpiCard.className = 'kpi-card kpi-fw is-open';
             }
 
-            document.getElementById('mode-off').className = 'mode-btn' + (currentNetMode === 'OFF' ? ' active-off' : '');
-            document.getElementById('mode-auto').className = 'mode-btn' + (currentNetMode === 'AUTO' ? ' active-auto' : '');
-            document.getElementById('mode-lock').className = 'mode-btn' + (currentNetMode === 'LOCK' ? ' active-lock' : '');
+            if (mode === 'AUTO') kpiSub.textContent = `Theo lịch (${data.start}–${data.end})`;
+            else if (mode === 'LOCK') kpiSub.textContent = 'Khóa thủ công';
+            else kpiSub.textContent = 'Mở toàn bộ mạng';
+
+            document.getElementById('mode-off').className = 'seg-btn' + (mode === 'OFF' ? ' active-primary' : '');
+            document.getElementById('mode-auto').className = 'seg-btn' + (mode === 'AUTO' ? ' active-primary' : '');
+            document.getElementById('mode-lock').className = 'seg-btn' + (mode === 'LOCK' ? ' active-primary' : '');
         }
 
         async function fetchNetStatus() {
@@ -1159,12 +1512,8 @@
             try {
                 const res = await fetch(`/cgi-bin/api.sh?action=net_status&pw=${encodeURIComponent(pw)}`);
                 const data = await res.json();
-                if (data.status === 'success') {
-                    renderNetStatus(data);
-                }
-            } catch (err) {
-                console.error(err);
-            }
+                if (data.status === 'success') renderNetStatus(data);
+            } catch (err) { console.error(err); }
         }
 
         async function updateNetConfig(mode, start, end, toastMsg) {
@@ -1180,23 +1529,19 @@
                     renderNetStatus(data);
                     showToast(toastMsg);
                 } else {
-                    showToast(data.message || 'Failed to update firewall.');
+                    showToast(data.message || 'Error updating firewall.');
                 }
-            } catch (err) {
-                console.error(err);
-                showToast('Failed to connect to system API.');
-            } finally {
-                saveBtn.disabled = false;
-            }
+            } catch (err) { showToast('API connection failed.'); }
+            finally { saveBtn.disabled = false; }
         }
 
         function setNetMode(mode) {
             const start = document.getElementById('net-start').value || '22:00';
             const end = document.getElementById('net-end').value || '06:00';
             const labels = {
-                OFF: '🟢 Đã TẮT khóa mạng — Internet mở bình thường',
-                AUTO: `🕒 Đã BẬT hẹn giờ khóa mạng (${start} → ${end})`,
-                LOCK: '🔴 Đã BẬT khóa mạng — Chỉ Family Link được dùng Internet'
+                OFF: 'Đã mở tường lửa mạng',
+                AUTO: `Đã bật lịch tường lửa (${start}–${end})`,
+                LOCK: 'Đã khóa tường lửa (chỉ Family Link)'
             };
             updateNetConfig(mode, start, end, labels[mode] || 'Đã cập nhật tường lửa');
         }
@@ -1204,220 +1549,238 @@
         function saveNetSchedule() {
             const start = document.getElementById('net-start').value || '22:00';
             const end = document.getElementById('net-end').value || '06:00';
-            updateNetConfig('AUTO', start, end, `🕒 Đã lưu lịch khóa mạng: ${start} → ${end}`);
+            updateNetConfig('AUTO', start, end, `Đã lưu lịch khóa mạng: ${start}–${end}`);
         }
 
-        // --- Family Link Policy Monitor & Gmail Alert ---
+        // --- Screen Timeout ---
+        function renderScreenTimeout(ms) {
+            const badge = document.getElementById('st-badge');
+            const kpiVal = document.getElementById('kpi-st-val');
+            const kpiSub = document.getElementById('kpi-st-sub');
+            const labels = { 60000: '1 phút', 120000: '2 phút', 300000: '5 phút', 900000: '15 phút', 1800000: '30 phút' };
+
+            if (ms === 0) {
+                badge.textContent = 'Không ép';
+                kpiVal.textContent = 'Mặc định';
+                kpiSub.textContent = 'Không ép tắt';
+            } else {
+                const lbl = labels[ms] || Math.round(ms / 60000) + ' phút';
+                badge.textContent = `Đang ép · ${lbl}`;
+                kpiVal.textContent = lbl;
+                kpiSub.textContent = 'Đang ép buộc';
+            }
+
+            [0, 60000, 120000, 300000, 900000, 1800000].forEach(v => {
+                const btn = document.getElementById(`st-${v}`);
+                if (btn) btn.className = 'seg-btn' + (v === ms ? ' active-primary' : '');
+            });
+        }
+
+        async function fetchScreenTimeout() {
+            const pw = getStoredPassword();
+            if (!pw) return;
+            try {
+                const res = await fetch(`/cgi-bin/api.sh?action=screen_timeout_status&pw=${encodeURIComponent(pw)}`);
+                const data = await res.json();
+                if (data.status === 'success') renderScreenTimeout(data.timeout_ms);
+            } catch (err) { console.error(err); }
+        }
+
+        async function setScreenTimeout(ms) {
+            const pw = getStoredPassword();
+            if (!pw) return;
+            try {
+                const res = await fetch(`/cgi-bin/api.sh?action=screen_timeout_set&timeout=${ms}&pw=${encodeURIComponent(pw)}`);
+                const data = await res.json();
+                if (data.status === 'success') {
+                    renderScreenTimeout(data.timeout_ms);
+                    showToast(ms === 0 ? 'Đã tắt ép thời gian tắt màn hình' : `Đã ép tắt màn hình sau ${Math.round(ms / 60000)} phút`);
+                }
+            } catch (err) { showToast('API connection failed.'); }
+        }
+
+        // --- Monitoring & Local Tracker ---
         function switchFlTab(tab) {
             ['limits', 'local', 'history', 'webhook'].forEach(t => {
-                document.getElementById(`fl-tab-${t}`).className = 'fl-tab-btn' + (t === tab ? ' active' : '');
-                document.getElementById(`fl-panel-${t}`).className = 'fl-panel' + (t === tab ? ' active' : '');
+                document.getElementById(`fl-tab-${t}`).className = 'tab-btn' + (t === tab ? ' active' : '');
+                document.getElementById(`fl-panel-${t}`).className = 'tab-panel' + (t === tab ? ' active' : '');
             });
         }
 
         function fmtDur(sec) {
             sec = Math.max(0, sec || 0);
-            if (sec < 60) return `${sec}s`;
+            if (sec < 60) return `${sec} giây`;
             const m = Math.floor(sec / 60);
             const h = Math.floor(m / 60);
-            return h > 0 ? `${h}h${m % 60}p` : `${m}p`;
+            return h > 0 ? `${h}g ${m % 60}p` : `${m} phút`;
         }
 
         function formatHistMeta(type) {
             switch (type) {
-                case 'LIMIT_REMOVED':  return { cls: 'danger', badge: '🔴 Gỡ giới hạn' };
-                case 'ALWAYS_ADDED':   return { cls: 'danger', badge: '🔴 Thêm Luôn cho phép' };
-                case 'LIMIT_CHANGED':  return { cls: 'warn',   badge: '🟡 Đổi giới hạn' };
-                case 'SCREEN_CHANGED': return { cls: 'warn',   badge: '🟡 Đổi tổng giờ/ngày' };
-                case 'LIMIT_ADDED':    return { cls: 'safe',   badge: '🟢 Thêm giới hạn' };
-                case 'ALWAYS_REMOVED': return { cls: 'safe',   badge: '🟢 Bỏ Luôn cho phép' };
-                default:               return { cls: '',       badge: type };
+                case 'LIMIT_REMOVED':  return { cls: 'danger', badge: 'Gỡ giới hạn' };
+                case 'ALWAYS_ADDED':   return { cls: 'danger', badge: 'Thêm Always Allowed' };
+                case 'LIMIT_CHANGED':  return { cls: 'warn',   badge: 'Đổi giới hạn' };
+                case 'SCREEN_CHANGED': return { cls: 'warn',   badge: 'Đổi tổng giờ/ngày' };
+                case 'LIMIT_ADDED':    return { cls: 'muted',  badge: 'Thêm giới hạn' };
+                case 'ALWAYS_REMOVED': return { cls: 'muted',  badge: 'Bỏ Always Allowed' };
+                default:               return { cls: 'muted',  badge: type };
             }
         }
 
         function renderFlStatus(data) {
-            if (data.labels) {
-                dynamicAppLabels = Object.assign(dynamicAppLabels, data.labels);
-            }
-            document.getElementById('fl-last-scan').textContent = data.last_scan ? `(${data.last_scan.slice(11, 16)})` : '';
+            if (data.labels) dynamicAppLabels = Object.assign(dynamicAppLabels, data.labels);
+            document.getElementById('fl-last-scan').textContent = data.last_scan ? data.last_scan.slice(11, 16) : '';
+
             const limits = data.limits || [];
             const always = data.always_allowed || [];
             const screen = data.screen_time || [];
             const history = data.history || [];
+            const locApps = (data.local_apps || []).slice().sort((a, b) => (b.fg_sec + b.media_sec) - (a.fg_sec + a.media_sec));
 
             document.getElementById('fl-limit-count').textContent = limits.length;
             document.getElementById('fl-hist-count').textContent = history.length;
 
-            // Populate webhook form
+            const scrTxt = fmtDur(data.local_screen_sec || 0);
+            document.getElementById('kpi-loc-val').textContent = scrTxt;
+            document.getElementById('kpi-loc-sub').textContent = `Hôm nay · ${locApps.length} ứng dụng`;
+            document.getElementById('fl-local-screen').textContent = scrTxt;
+
             document.getElementById('fl-webhook-url').value = data.webhook_url || '';
             document.getElementById('fl-email-to').value = data.email_to || 'dangtrandang@gmail.com';
             document.getElementById('fl-mon-enabled').checked = data.monitor_enabled !== false;
-            const enfEl = document.getElementById('fl-local-enforce');
-            if (enfEl) enfEl.checked = data.local_enforce === true;
+            document.getElementById('fl-local-enforce').checked = data.local_enforce === true;
 
-            // Render limits list
             const limEl = document.getElementById('fl-limits-list');
             if (limits.length === 0) {
-                limEl.innerHTML = '<div class="empty-state" style="padding:18px;">Chưa đọc được danh sách giới hạn từ DB.</div>';
+                limEl.innerHTML = '<div class="empty-state">Chưa có dữ liệu giới hạn từ DB.</div>';
             } else {
                 limEl.innerHTML = limits.map(item => {
                     const label = getAppLabel(item.package);
-                    const changed = item.prev_minutes >= 0 && item.prev_minutes !== item.minutes;
-                    const diffTag = changed
-                        ? `<span class="fl-pill amber">Cũ: ${item.prev_minutes}p → ${item.minutes}p</span>`
-                        : `<span class="fl-pill blue">${item.minutes} phút/ngày</span>`;
-                    const usedTag = item.used_today > 0
-                        ? `<span class="fl-pill ${item.used_today >= item.minutes ? 'red' : 'green'}">FL: ${item.used_today}p</span>`
-                        : '';
                     const lfg = item.local_fg_sec || 0;
                     const lmed = item.local_media_sec || 0;
-                    const ltot = lfg + lmed;
-                    const ltotMin = Math.floor(ltot / 60);
-                    const gap = ltotMin - (item.used_today || 0);
-                    const locLabel = ltot > 0 ? fmtDur(ltot) : '0p';
-                    const locTag = `<span class="fl-pill ${ltotMin >= item.minutes && item.minutes > 0 ? 'red' : 'blue'}" title="FG: ${fmtDur(lfg)} | Media/BG: ${fmtDur(lmed)}">Local: ${locLabel}${lmed > 0 ? ` (BG ${fmtDur(lmed)})` : ''}</span>`;
-                    let bypassTag = '';
-                    if (ltotMin >= item.minutes && item.minutes > 0) {
-                        bypassTag = `<span class="fl-pill red">🚨 Vượt mốc</span>`;
-                    } else if (gap >= 3) {
-                        bypassTag = Math.floor(lmed / 60) >= 2
-                            ? `<span class="fl-pill amber">⚠️ Lách nền +${gap}p</span>`
-                            : `<span class="fl-pill amber">⚠️ Lệch +${gap}p</span>`;
-                    }
+                    const ltotMin = Math.floor((lfg + lmed) / 60);
+                    const limitMin = item.minutes || 0;
+                    const flUsed = item.used_today || 0;
+                    const pct = limitMin > 0 ? Math.min(100, Math.round((ltotMin / limitMin) * 100)) : 0;
+                    const gap = ltotMin - flUsed;
+                    const isOver = limitMin > 0 && ltotMin >= limitMin;
+                    const isWarn = !isOver && (pct >= 75 || gap >= 3);
+
+                    const fillCls = isOver ? 'danger' : (isWarn ? 'warn' : '');
+                    let statusTxt = '';
+                    if (isOver) statusTxt = '<span class="badge-text danger">Vượt giới hạn</span>';
+                    else if (gap >= 3) statusTxt = `<span class="badge-text warn">Lệch +${gap}m</span>`;
+
                     return `
-                        <div class="fl-row">
-                            <div class="fl-row-left">
-                                <span class="fl-row-title">${label}</span>
-                                <span class="fl-row-sub">${item.package}</span>
+                        <div class="limit-row">
+                            <div class="limit-head">
+                                <div style="min-width:0;">
+                                    <div class="limit-title">${label}</div>
+                                    <div class="limit-sub">${item.package}</div>
+                                </div>
+                                ${statusTxt}
                             </div>
-                            <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
-                                ${bypassTag}${locTag}${usedTag}${diffTag}
+                            <div class="progress-line">
+                                <span>THỰC TẾ LOCAL · <b>${ltotMin} / ${limitMin} phút</b> (${fmtDur(lfg)} mở app + ${fmtDur(lmed)} chạy nền)</span>
+                                <span>${pct}%</span>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill ${fillCls}" style="width:${pct}%;"></div>
+                            </div>
+                            <div class="compare-strip">
+                                <span>Family Link: <b>${flUsed} phút</b></span>
+                                <span>Giới hạn: <b>${limitMin} phút</b></span>
+                                <span>Chênh lệch: <b>${gap > 0 ? '+' + gap + ' phút' : '0 phút'}</b></span>
                             </div>
                         </div>`;
                 }).join('');
             }
 
-            // Render Local Tracker Tab & Limits Screen Summary
-            const limScrEl = document.getElementById('fl-limits-screen');
-            if (limScrEl) limScrEl.textContent = fmtDur(data.local_screen_sec || 0);
-            const locScrEl = document.getElementById('fl-local-screen');
-            if (locScrEl) locScrEl.textContent = fmtDur(data.local_screen_sec || 0);
+            document.getElementById('fl-always-list').innerHTML = always.length
+                ? always.map(p => `<span class="neutral-tag" title="${p}">${getAppLabel(p)}</span>`).join('')
+                : '<span class="field-hint">Không có</span>';
 
-            const locApps = (data.local_apps || []).slice().sort((a, b) => (b.fg_sec + b.media_sec) - (a.fg_sec + a.media_sec));
+            const dayNames = ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+            document.getElementById('fl-screen-list').innerHTML = screen.length
+                ? screen.map(s => `<span class="neutral-tag">${dayNames[s.day] || s.day}: ${s.enabled ? s.minutes + 'p' : 'Tắt'}</span>`).join('')
+                : '<span class="field-hint">Không có</span>';
+
             const locAppsEl = document.getElementById('fl-local-apps-list');
-            if (locAppsEl) {
-                if (locApps.length === 0) {
-                    locAppsEl.innerHTML = '<div class="empty-state" style="padding:14px;">Chưa có dữ liệu local (đợi ~60s flush).</div>';
-                } else {
-                    locAppsEl.innerHTML = locApps.map(a => {
-                        const tot = a.fg_sec + a.media_sec;
-                        const totMin = Math.floor(tot / 60);
-                        const gap = totMin - (a.fl_used || 0);
-                        const warn = gap >= 3 ? `<span class="fl-pill amber">Lệch +${gap}p</span>` : '';
-                        return `
-                            <div class="fl-row">
-                                <div class="fl-row-left">
-                                    <span class="fl-row-title">${getAppLabel(a.package)}</span>
-                                    <span class="fl-row-sub">${a.package} • FG ${fmtDur(a.fg_sec)}${a.media_sec > 0 ? ' • BG ' + fmtDur(a.media_sec) : ''}</span>
-                                </div>
-                                <div style="display:flex;gap:4px;align-items:center;flex-shrink:0;">
-                                    ${warn}
-                                    <span class="fl-pill green">FL: ${a.fl_used || 0}p</span>
-                                    <span class="fl-pill blue">${fmtDur(tot)}</span>
-                                </div>
-                            </div>`;
-                    }).join('');
-                }
-            }
+            locAppsEl.innerHTML = locApps.length === 0
+                ? '<div class="empty-state">Chưa có dữ liệu local.</div>'
+                : locApps.map(a => {
+                    const tot = a.fg_sec + a.media_sec;
+                    return `
+                        <div class="flat-row">
+                            <div style="min-width:0;">
+                                <div style="font-weight:500;">${getAppLabel(a.package)}</div>
+                                <div class="limit-sub">${a.package} · FG ${fmtDur(a.fg_sec)} · BG ${fmtDur(a.media_sec)}</div>
+                            </div>
+                            <span style="font-family:var(--mono);font-size:12px;color:var(--text-secondary);white-space:nowrap;">${fmtDur(tot)} / FL ${a.fl_used || 0}m</span>
+                        </div>`;
+                }).join('');
 
             const locSess = data.local_sessions || [];
-            const locSessEl = document.getElementById('fl-local-sess-list');
-            if (locSessEl) {
-                if (locSess.length === 0) {
-                    locSessEl.innerHTML = '<div class="empty-state" style="padding:14px;">Chưa có phiên nào được ghi nhận.</div>';
-                } else {
-                    locSessEl.innerHTML = locSess.map(s => `
-                        <div class="fl-row">
-                            <div class="fl-row-left">
-                                <span class="fl-row-title">${getAppLabel(s.package)}</span>
-                                <span class="fl-row-sub">${s.start.slice(0,5)} → ${s.end.slice(0,5)} (${s.type === 'MEDIA' ? 'Nhạc nền' : 'Mở app'})</span>
-                            </div>
-                            <span class="fl-pill ${s.type === 'MEDIA' ? 'amber' : 'blue'}">${fmtDur(s.sec)}</span>
-                        </div>`).join('');
-                }
-            }
+            document.getElementById('fl-local-sess-list').innerHTML = locSess.length === 0
+                ? '<div class="empty-state">Chưa có phiên nào được ghi nhận.</div>'
+                : locSess.map(s => `
+                    <div class="flat-row">
+                        <div style="min-width:0;">
+                            <div style="font-weight:500;">${getAppLabel(s.package)}</div>
+                            <div class="limit-sub">${s.start.slice(0,5)}–${s.end.slice(0,5)} · ${s.type === 'MEDIA' ? 'Nhạc nền' : 'Mở app'}</div>
+                        </div>
+                        <span style="font-family:var(--mono);font-size:12px;color:var(--text-secondary);">${fmtDur(s.sec)}</span>
+                    </div>`).join('');
 
-            // Render Always Allowed chips
-            const alwEl = document.getElementById('fl-always-list');
-            alwEl.innerHTML = always.length
-                ? always.map(p => `<span class="fl-pill green" title="${p}">${getAppLabel(p)}</span>`).join('')
-                : '<span style="font-size:11px;color:var(--text-secondary);">Không có</span>';
-
-            // Render Screen Time chips
-            const dayNames = ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-            const scrEl = document.getElementById('fl-screen-list');
-            scrEl.innerHTML = screen.length
-                ? screen.map(s => `<span class="fl-pill ${s.enabled ? 'blue' : 'amber'}">${dayNames[s.day] || s.day}: ${s.enabled ? s.minutes + 'p' : 'Tắt'}</span>`).join('')
-                : '<span style="font-size:11px;color:var(--text-secondary);">Không có</span>';
-
-            // Render Change History (Old -> New)
-            const histEl = document.getElementById('fl-history-list');
-            if (history.length === 0) {
-                histEl.innerHTML = '<div class="empty-state" style="padding:18px;">Chưa có thay đổi nào được ghi nhận.</div>';
-            } else {
-                histEl.innerHTML = history.map(h => {
+            document.getElementById('fl-history-list').innerHTML = history.length === 0
+                ? '<div class="empty-state">Chưa có thay đổi nào được ghi nhận.</div>'
+                : history.map(h => {
                     const meta = formatHistMeta(h.type);
                     const tgtLabel = h.target.includes('.') ? `${getAppLabel(h.target)} (${h.target})` : h.target;
                     return `
-                        <div class="fl-hist-item ${meta.cls}">
-                            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
-                                <span style="font-weight:600;">${meta.badge}</span>
-                                <span style="font-size:11px;color:var(--text-secondary);">${h.time}</span>
+                        <div class="flat-row" style="flex-direction:column;align-items:stretch;gap:4px;">
+                            <div class="row-between">
+                                <span class="badge-text ${meta.cls}">${meta.badge}</span>
+                                <span style="font-size:11px;color:var(--text-muted);font-family:var(--mono);">${h.time}</span>
                             </div>
-                            <div style="color:var(--text-primary);font-weight:500;">${tgtLabel}</div>
-                            <div style="color:var(--text-secondary);">Cũ: <b style="color:#f3f4f6;">${h.old_val}</b> → Mới: <b style="color:#60a5fa;">${h.new_val}</b></div>
+                            <div style="font-size:13px;font-weight:500;">${tgtLabel}</div>
+                            <div style="font-size:12px;color:var(--text-secondary);">${h.old_val} → <b style="color:var(--text);">${h.new_val}</b></div>
                         </div>`;
                 }).join('');
-            }
         }
 
         async function fetchFlStatus(forceRefresh = false) {
             const pw = getStoredPassword();
             if (!pw) return;
             const btn = document.getElementById('fl-refresh-btn');
-            if (forceRefresh && btn) { btn.disabled = true; btn.textContent = '⏳ Đang quét...'; }
+            if (forceRefresh && btn) { btn.disabled = true; btn.textContent = 'Đang quét...'; }
             try {
                 const res = await fetch(`/cgi-bin/api.sh?action=fl_status&refresh=${forceRefresh ? 1 : 0}&pw=${encodeURIComponent(pw)}`);
                 const data = await res.json();
                 if (data.status === 'success') {
                     renderFlStatus(data);
-                    if (forceRefresh) showToast('✅ Đã quét lại DB Family Link');
+                    if (forceRefresh) showToast('Đã cập nhật dữ liệu Family Link');
                 }
-            } catch (err) {
-                console.error(err);
-            } finally {
-                if (forceRefresh && btn) { btn.disabled = false; btn.textContent = '🔄 Quét DB'; }
+            } catch (err) { console.error(err); }
+            finally {
+                if (forceRefresh && btn) { btn.disabled = false; btn.textContent = 'Quét DB'; }
             }
         }
 
         async function saveFlWebhook() {
             const pw = getStoredPassword();
             if (!pw) return;
-            const url = document.getElementById('fl-webhook-url').value.trim();
-            const email = document.getElementById('fl-email-to').value.trim() || 'dangtrandang@gmail.com';
-            const enabled = document.getElementById('fl-mon-enabled').checked ? 1 : 0;
             const btn = document.getElementById('fl-save-btn');
             btn.disabled = true;
             try {
-                const apiUrl = `/cgi-bin/api.sh?action=fl_webhook_set&url=${encodeURIComponent(url)}&email=${encodeURIComponent(email)}&enabled=${enabled}&pw=${encodeURIComponent(pw)}`;
-                const res = await fetch(apiUrl);
+                const url = document.getElementById('fl-webhook-url').value.trim();
+                const email = document.getElementById('fl-email-to').value.trim();
+                const enabled = document.getElementById('fl-mon-enabled').checked ? 1 : 0;
+                const res = await fetch(`/cgi-bin/api.sh?action=fl_webhook_set&url=${encodeURIComponent(url)}&email=${encodeURIComponent(email)}&enabled=${enabled}&pw=${encodeURIComponent(pw)}`);
                 const data = await res.json();
-                showToast(data.status === 'success' ? '💾 Đã lưu cấu hình Gmail Webhook' : (data.message || 'Lỗi lưu cấu hình'));
-            } catch (err) {
-                showToast('Lỗi kết nối API');
-            } finally {
-                btn.disabled = false;
-            }
+                showToast(data.status === 'success' ? 'Đã lưu cấu hình Gmail Webhook' : (data.message || 'Lưu thất bại'));
+            } catch (err) { showToast('Lỗi kết nối API.'); }
+            finally { btn.disabled = false; }
         }
 
         async function testFlWebhook() {
@@ -1425,17 +1788,13 @@
             if (!pw) return;
             const btn = document.getElementById('fl-test-btn');
             btn.disabled = true;
-            btn.textContent = '⏳ Đang gửi...';
+            btn.textContent = 'Đang gửi...';
             try {
                 const res = await fetch(`/cgi-bin/api.sh?action=fl_webhook_test&pw=${encodeURIComponent(pw)}`);
                 const data = await res.json();
-                showToast(data.status === 'success' ? '📧 Đã gửi email test! Kiểm tra Gmail nhé.' : (data.message || 'Gửi thất bại'));
-            } catch (err) {
-                showToast('Lỗi kết nối API');
-            } finally {
-                btn.disabled = false;
-                btn.textContent = '📧 Gửi mail test';
-            }
+                showToast(data.status === 'success' ? 'Đã gửi email thử nghiệm' : (data.message || 'Gửi thất bại'));
+            } catch (err) { showToast('Lỗi kết nối API.'); }
+            finally { btn.disabled = false; btn.textContent = 'Gửi mail thử'; }
         }
 
         async function clearFlHistory() {
@@ -1445,12 +1804,10 @@
                 const res = await fetch(`/cgi-bin/api.sh?action=fl_history_clear&pw=${encodeURIComponent(pw)}`);
                 const data = await res.json();
                 if (data.status === 'success') {
-                    showToast('🗑️ Đã xóa lịch sử thay đổi');
+                    showToast('Đã xóa lịch sử thay đổi');
                     fetchFlStatus(false);
                 }
-            } catch (err) {
-                showToast('Lỗi kết nối API');
-            }
+            } catch (err) { showToast('Lỗi kết nối API.'); }
         }
 
         async function toggleLocalEnforce(checkbox) {
@@ -1460,16 +1817,14 @@
                 const res = await fetch(`/cgi-bin/api.sh?action=local_enforce_toggle&pw=${encodeURIComponent(pw)}`);
                 const data = await res.json();
                 if (data.status === 'success') {
-                    showToast(data.local_enforce ? '🔒 Đã BẬT tự khóa app khi vượt mốc Local' : '🔓 Đã TẮT tự khóa theo Local (chỉ theo dõi)');
+                    showToast(data.local_enforce ? 'Đã bật tự khóa khi vượt mốc Local' : 'Đã tắt tự khóa theo Local');
                 } else {
                     checkbox.checked = !checkbox.checked;
                 }
             } catch (err) {
                 checkbox.checked = !checkbox.checked;
-                showToast('Lỗi kết nối API');
-            } finally {
-                checkbox.disabled = false;
-            }
+                showToast('Lỗi kết nối API.');
+            } finally { checkbox.disabled = false; }
         }
 
         async function clearLocalUsage() {
@@ -1479,15 +1834,34 @@
                 const res = await fetch(`/cgi-bin/api.sh?action=local_usage_clear&pw=${encodeURIComponent(pw)}`);
                 const data = await res.json();
                 if (data.status === 'success') {
-                    showToast('🗑️ Đã reset log local hôm nay');
+                    showToast('Đã đặt lại nhật ký Local hôm nay');
                     fetchFlStatus(false);
                 }
-            } catch (err) {
-                showToast('Lỗi kết nối API');
+            } catch (err) { showToast('Lỗi kết nối API.'); }
+        }
+
+        // --- Light / Dark Theme ---
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('familylock_theme', theme);
+            const iconEl = document.getElementById('theme-icon');
+            const lblEl = document.getElementById('theme-label');
+            if (!iconEl || !lblEl) return;
+            if (theme === 'light') {
+                iconEl.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+                lblEl.textContent = 'Tối';
+            } else {
+                iconEl.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+                lblEl.textContent = 'Sáng';
             }
         }
 
-        // Load data on start
+        function toggleTheme() {
+            const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+            applyTheme(cur === 'dark' ? 'light' : 'dark');
+        }
+
+        applyTheme(localStorage.getItem('familylock_theme') || 'dark');
         window.addEventListener('DOMContentLoaded', fetchApps);
     </script>
 </body>

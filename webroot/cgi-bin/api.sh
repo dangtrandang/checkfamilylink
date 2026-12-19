@@ -14,6 +14,7 @@ PW=$(echo "$QUERY_STRING" | grep -oE "pw=[a-zA-Z0-9_]+" | cut -d= -f2)
 NET_MODE_PARAM=$(echo "$QUERY_STRING" | grep -oE "mode=[a-zA-Z]+" | cut -d= -f2)
 NET_START_PARAM=$(echo "$QUERY_STRING" | grep -oE "start=[0-9:%A-Fa-f]+" | cut -d= -f2 | sed 's/%3A/:/g; s/%3a/:/g')
 NET_END_PARAM=$(echo "$QUERY_STRING" | grep -oE "end=[0-9:%A-Fa-f]+" | cut -d= -f2 | sed 's/%3A/:/g; s/%3a/:/g')
+TIMEOUT_PARAM=$(echo "$QUERY_STRING" | grep -oE "timeout=[0-9]+" | cut -d= -f2)
 REFRESH_PARAM=$(echo "$QUERY_STRING" | grep -oE "refresh=[01]" | cut -d= -f2)
 ENABLED_PARAM=$(echo "$QUERY_STRING" | grep -oE "enabled=[01]" | cut -d= -f2)
 
@@ -515,6 +516,28 @@ elif [ "$ACTION" = "local_usage_clear" ]; then
     : > /data/adb/familylock_local_sessions.log
     rm -f /dev/fl_local_tracker/*.app 2>/dev/null
     echo "{ \"status\": \"success\", \"message\": \"Da xoa log local hom nay\" }"
+elif [ "$ACTION" = "screen_timeout_status" ]; then
+    ST_FILE="/data/adb/familylock_screen_timeout"
+    [ ! -f "$ST_FILE" ] && echo "120000" > "$ST_FILE"
+    target_to=$(cat "$ST_FILE" 2>/dev/null | tr -d '\r\n ')
+    [ -z "$target_to" ] && target_to="120000"
+    cur_to=$(settings get system screen_off_timeout 2>/dev/null | tr -d '\r\n ')
+    echo "{ \"status\": \"success\", \"timeout_ms\": $((target_to + 0)), \"current_ms\": $((cur_to + 0)) }"
+elif [ "$ACTION" = "screen_timeout_set" ]; then
+    ST_FILE="/data/adb/familylock_screen_timeout"
+    case "$TIMEOUT_PARAM" in
+        0|60000|120000|300000|900000|1800000)
+            echo "$TIMEOUT_PARAM" > "$ST_FILE"
+            if [ "$TIMEOUT_PARAM" -gt 0 ]; then
+                settings put system screen_off_timeout "$TIMEOUT_PARAM" >/dev/null 2>&1
+                settings put global stay_on_while_plugged_in 0 >/dev/null 2>&1
+            fi
+            echo "{ \"status\": \"success\", \"timeout_ms\": $((TIMEOUT_PARAM + 0)) }"
+            ;;
+        *)
+            echo "{ \"status\": \"error\", \"message\": \"Invalid timeout value\" }"
+            ;;
+    esac
 else
     echo "{ \"status\": \"error\", \"message\": \"Invalid action or missing parameters\" }"
 fi

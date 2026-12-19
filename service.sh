@@ -66,6 +66,28 @@ fi
 log -t "$TAG" "Disabling notification bubbles globally..."
 settings put secure notification_bubbles 0 >/dev/null 2>&1
 
+SCREEN_TIMEOUT_FILE="/data/adb/familylock_screen_timeout"
+if [ ! -f "$SCREEN_TIMEOUT_FILE" ]; then
+    echo "120000" > "$SCREEN_TIMEOUT_FILE"
+fi
+
+sync_screen_timeout() {
+    target_to=$(cat "$SCREEN_TIMEOUT_FILE" 2>/dev/null | tr -d '\r\n ')
+    [ -z "$target_to" ] && target_to="120000"
+    if [ "$target_to" -gt 0 ] 2>/dev/null; then
+        cur_to=$(settings get system screen_off_timeout </dev/null 2>/dev/null | tr -d '\r\n ')
+        cur_stay=$(settings get global stay_on_while_plugged_in </dev/null 2>/dev/null | tr -d '\r\n ')
+        if [ "$cur_to" != "$target_to" ]; then
+            settings put system screen_off_timeout "$target_to" </dev/null >/dev/null 2>&1
+            log -t "$TAG" "Screen timeout enforced: ${target_to}ms (was ${cur_to})"
+        fi
+        if [ -n "$cur_stay" ] && [ "$cur_stay" != "0" ]; then
+            settings put global stay_on_while_plugged_in 0 </dev/null >/dev/null 2>&1
+        fi
+    fi
+}
+sync_screen_timeout
+
 BG_BLOCK_FILE="/data/adb/familylock_bg_block.txt"
 if [ ! -f "$BG_BLOCK_FILE" ]; then
     echo "com.spotify.music" > "$BG_BLOCK_FILE"
@@ -142,6 +164,8 @@ done
             . "$MODDIR/net_firewall.sh"
             sync_net_firewall
         fi
+
+        sync_screen_timeout
 
         # Read whitelist
         EXCLUDED_PACKAGES="com.google.android.gms com.google.android.apps.kids.familylinkhelper com.miui.home com.familylock.module com.android.vending com.google.android.gsf"

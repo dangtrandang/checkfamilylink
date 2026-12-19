@@ -13,9 +13,13 @@
   - Tự khởi động ngầm sau khi thiết bị boot hoàn tất dưới quyền root.
   - Hỗ trợ nút **Action** (`action.sh`) ngay trong ứng dụng Magisk để bật web server (nếu chưa chạy) và mở thẳng trang quản trị `http://127.0.0.1:8080/`.
 - **Trang quản trị Web UI bảo mật (Port `8080`)**:
+  - Giao diện **Modern SaaS Admin Dashboard** tối giản, chạy **100% offline** (không phụ thuộc CDN/font ngoài), hỗ trợ **chủ đề Sáng / Tối**, 4 thẻ KPI phân màu trực quan và bố cục 2 cột (40/60 trên PC, 1 cột trên điện thoại).
   - Chạy `busybox httpd` tại cổng `8080`, truy cập trực tiếp trên máy con (`http://127.0.0.1:8080`) hoặc từ máy tính/điện thoại khác cùng Wi-Fi (`http://<IP-WiFi-máy-con>:8080`).
   - Mật khẩu truy cập: **`meocon0301`** (tự khóa sau 30 giây không thao tác).
   - Thông báo Toast tiếng Việt trực quan cho mọi thao tác.
+- **Ép thời gian tắt màn hình (`Screen Timeout Enforcer`)**:
+  - Mặc định ép `screen_off_timeout` về **2 phút** (`120000` ms) và tắt `stay_on_while_plugged_in` để chống trẻ chỉnh màn hình *"Không bao giờ tắt"* trong Cài đặt Xiaomi.
+  - Có thể đổi nhanh trên Web UI giữa `1p / 2p / 5p / 15p / 30p / Không ép` (lưu tại `/data/adb/familylock_screen_timeout`).
 - **📊 Family Link Policy Monitor & Cảnh báo Gmail (`fl_monitor.sh` + `fl_reader.dex`)**:
   - Đọc trực tiếp database `/data/data/com.google.android.gms/databases/kids_supervision` (hỗ trợ WAL mode) bằng `fl_reader.dex` (~6.6 KB chạy trên `app_process` gốc của Android, không cần cài thêm `sqlite3`).
   - **Lấy tên ứng dụng động 100%** từ `PackageManager` trên máy con (ví dụ: *Zalo*, *PLAY TOGETHER VNG*, *ibisPaint X*, *Thư viện*...).
@@ -98,6 +102,7 @@ checkfamilylink/
 - *Snapshot & Lịch sử Family Link*: `/data/adb/familylock_policy_current.txt`, `/data/adb/familylock_policy_prev.txt`, `/data/adb/familylock_policy_history.log`, `/data/adb/familylock_app_labels.txt`
 - *Log sử dụng Local & phiên trong ngày*: `/data/adb/familylock_local_usage.txt`, `/data/adb/familylock_local_sessions.log`
 - *Cờ tự khóa theo mốc Local (`0`/`1`)*: `/data/adb/familylock_local_enforce`
+- *Thời gian tắt màn hình ép buộc (ms)*: `/data/adb/familylock_screen_timeout`
 
 ### 3. Quản trị khi đã gỡ APK Magisk Manager
 - Sau khi xác nhận module chạy ổn định, có thể gỡ riêng APK `com.topjohnwu.magisk` (`adb uninstall com.topjohnwu.magisk`, **không** dùng Complete Uninstall) — `magiskd` và module vẫn tự chạy sau mỗi lần reboot.
