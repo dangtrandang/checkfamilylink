@@ -34,6 +34,7 @@ if [ -d "$MODDIR/webroot" ]; then
     chmod -R 755 "$MODDIR/webroot"
     [ -f "$MODDIR/net_firewall.sh" ] && chmod 755 "$MODDIR/net_firewall.sh"
     [ -f "$MODDIR/fl_monitor.sh" ] && chmod 755 "$MODDIR/fl_monitor.sh"
+    [ -f "$MODDIR/local_tracker.sh" ] && chmod 755 "$MODDIR/local_tracker.sh"
     [ -f "$MODDIR/fl_reader.dex" ] && chmod 644 "$MODDIR/fl_reader.dex"
     # Kill any existing server on port 8080 to prevent conflicts
     pkill -f "httpd -p 8080" >/dev/null 2>&1
@@ -54,6 +55,13 @@ if [ -f "$MODDIR/fl_monitor.sh" ]; then
     scan_familylink_policy force >/dev/null 2>&1 &
 fi
 
+LT_LOADED=0
+if [ -f "$MODDIR/local_tracker.sh" ]; then
+    . "$MODDIR/local_tracker.sh"
+    lt_init_ram
+    LT_LOADED=1
+fi
+
 # Permanent Bubble Block: Disable notification bubbles globally on boot
 log -t "$TAG" "Disabling notification bubbles globally..."
 settings put secure notification_bubbles 0 >/dev/null 2>&1
@@ -70,18 +78,17 @@ is_pkg_running() {
 }
 
 enforce_bg_appops() {
-    appops set "$1" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1
-    appops set "$1" RUN_IN_BACKGROUND ignore >/dev/null 2>&1
-    appops set "$1" START_FOREGROUND ignore >/dev/null 2>&1
+    appops set "$1" RUN_ANY_IN_BACKGROUND ignore </dev/null >/dev/null 2>&1
+    appops set "$1" RUN_IN_BACKGROUND ignore </dev/null >/dev/null 2>&1
+    appops set "$1" START_FOREGROUND ignore </dev/null >/dev/null 2>&1
 }
 
 if [ -f "$BG_BLOCK_FILE" ]; then
-    while read -r bpkg; do
-        bpkg=$(echo "$bpkg" | tr -d '\r\n ')
+    bg_pkgs=$(grep -v '^[[:space:]]*#' "$BG_BLOCK_FILE" 2>/dev/null | tr '\r\n' ' ')
+    for bpkg in $bg_pkgs; do
         [ -z "$bpkg" ] && continue
-        echo "$bpkg" | grep -q "^#" && continue
         enforce_bg_appops "$bpkg"
-    done < "$BG_BLOCK_FILE"
+    done
 fi
 
 log -t "$TAG" "Initializing AppOps overlay restrictions..."
@@ -197,6 +204,10 @@ done
             is_screen_off=true
         fi
 
+        if [ "$LT_LOADED" = "1" ]; then
+            lt_track_tick "$fg_all" "$is_screen_off" "$is_fl_locked" 5
+        fi
+
         # 1. When Family Link lockscreen is active, stop Spotify and any active 3rd-party media sessions
         if [ "$is_fl_locked" = true ]; then
             if is_pkg_running "com.spotify.music"; then
@@ -221,22 +232,21 @@ done
 
         # 2. Enforce foreground-only execution for BG-blocked apps (blocks widget/background playback)
         if [ -f "$BG_BLOCK_FILE" ]; then
-            while read -r bpkg; do
-                bpkg=$(echo "$bpkg" | tr -d '\r\n ')
+            bg_pkgs=$(grep -v '^[[:space:]]*#' "$BG_BLOCK_FILE" 2>/dev/null | tr '\r\n' ' ')
+            for bpkg in $bg_pkgs; do
                 [ -z "$bpkg" ] && continue
-                echo "$bpkg" | grep -q "^#" && continue
 
                 enforce_bg_appops "$bpkg"
                 if is_pkg_running "$bpkg"; then
                     if [ "$is_fl_locked" = true ] || [ "$is_screen_off" = true ] || ! echo "$fg_all" | grep -q "$bpkg"; then
                         log -t "$TAG" "BG/Widget block: force-stopping $bpkg"
-                        am force-stop "$bpkg" >/dev/null 2>&1
-                    elif dumpsys package "$bpkg" 2>/dev/null | grep -q "suspended=true"; then
+                        am force-stop "$bpkg" </dev/null >/dev/null 2>&1
+                    elif dumpsys package "$bpkg" </dev/null 2>/dev/null | grep -q "suspended=true"; then
                         log -t "$TAG" "Package suspended by Family Link: force-stopping $bpkg"
-                        am force-stop "$bpkg" >/dev/null 2>&1
+                        am force-stop "$bpkg" </dev/null >/dev/null 2>&1
                     fi
                 fi
-            done < "$BG_BLOCK_FILE"
+            done
         fi
     done
 ) &

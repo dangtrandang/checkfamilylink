@@ -660,12 +660,23 @@
 
             <div class="fl-tabs">
                 <button type="button" class="fl-tab-btn active" id="fl-tab-limits" onclick="switchFlTab('limits')">⏱️ Giới hạn (<span id="fl-limit-count">0</span>)</button>
+                <button type="button" class="fl-tab-btn" id="fl-tab-local" onclick="switchFlTab('local')">📱 Local Log</button>
                 <button type="button" class="fl-tab-btn" id="fl-tab-history" onclick="switchFlTab('history')">📜 Cũ → Mới (<span id="fl-hist-count">0</span>)</button>
                 <button type="button" class="fl-tab-btn" id="fl-tab-webhook" onclick="switchFlTab('webhook')">📧 Gmail</button>
             </div>
 
             <!-- Panel 1: Current Limits -->
             <div class="fl-panel active" id="fl-panel-limits">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;background:rgba(255,255,255,0.025);border:1px solid var(--border-color);border-radius:10px;flex-wrap:wrap;">
+                    <span style="font-size:12px;color:var(--text-secondary);">📱 Sáng màn hình Local: <b id="fl-limits-screen" style="color:#60a5fa;">0p</b></span>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        <span style="font-size:12px;color:var(--text-secondary);">🔒 Khóa theo Local</span>
+                        <label class="switch">
+                            <input type="checkbox" id="fl-local-enforce" onchange="toggleLocalEnforce(this)">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
                 <div id="fl-limits-list" class="fl-list">
                     <div class="empty-state" style="padding:18px;">Đang tải danh sách giới hạn...</div>
                 </div>
@@ -673,6 +684,22 @@
                 <div id="fl-always-list" class="fl-chip-wrap"></div>
                 <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">📅 Tổng thời gian/ngày:</div>
                 <div id="fl-screen-list" class="fl-chip-wrap"></div>
+            </div>
+
+            <!-- Panel 2: Local Tracker & Bypass Cross-Reference -->
+            <div class="fl-panel" id="fl-panel-local">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span style="font-size:12px;color:var(--text-secondary);">Sáng màn hình Local: <b id="fl-local-screen" style="color:#60a5fa;">0p</b></span>
+                    <button type="button" class="fl-sub-btn" onclick="clearLocalUsage()">🗑️ Reset hôm nay</button>
+                </div>
+                <div style="font-size:11px;color:var(--text-secondary);">📊 Đối chiếu app đã chạy hôm nay (Local vs Family Link):</div>
+                <div id="fl-local-apps-list" class="fl-list" style="max-height:170px;">
+                    <div class="empty-state" style="padding:14px;">Chưa có dữ liệu local (đợi ~60s flush).</div>
+                </div>
+                <div style="font-size:11px;color:var(--text-secondary);">🕒 Nhật ký phiên sử dụng gần nhất:</div>
+                <div id="fl-local-sess-list" class="fl-list" style="max-height:170px;">
+                    <div class="empty-state" style="padding:14px;">Chưa có phiên nào được ghi nhận.</div>
+                </div>
             </div>
 
             <!-- Panel 2: Change History (Old -> New) -->
@@ -1182,10 +1209,18 @@
 
         // --- Family Link Policy Monitor & Gmail Alert ---
         function switchFlTab(tab) {
-            ['limits', 'history', 'webhook'].forEach(t => {
+            ['limits', 'local', 'history', 'webhook'].forEach(t => {
                 document.getElementById(`fl-tab-${t}`).className = 'fl-tab-btn' + (t === tab ? ' active' : '');
                 document.getElementById(`fl-panel-${t}`).className = 'fl-panel' + (t === tab ? ' active' : '');
             });
+        }
+
+        function fmtDur(sec) {
+            sec = Math.max(0, sec || 0);
+            if (sec < 60) return `${sec}s`;
+            const m = Math.floor(sec / 60);
+            const h = Math.floor(m / 60);
+            return h > 0 ? `${h}h${m % 60}p` : `${m}p`;
         }
 
         function formatHistMeta(type) {
@@ -1217,6 +1252,8 @@
             document.getElementById('fl-webhook-url').value = data.webhook_url || '';
             document.getElementById('fl-email-to').value = data.email_to || 'dangtrandang@gmail.com';
             document.getElementById('fl-mon-enabled').checked = data.monitor_enabled !== false;
+            const enfEl = document.getElementById('fl-local-enforce');
+            if (enfEl) enfEl.checked = data.local_enforce === true;
 
             // Render limits list
             const limEl = document.getElementById('fl-limits-list');
@@ -1230,19 +1267,84 @@
                         ? `<span class="fl-pill amber">Cũ: ${item.prev_minutes}p → ${item.minutes}p</span>`
                         : `<span class="fl-pill blue">${item.minutes} phút/ngày</span>`;
                     const usedTag = item.used_today > 0
-                        ? `<span class="fl-pill ${item.used_today >= item.minutes ? 'red' : 'green'}">Dùng: ${item.used_today}p</span>`
+                        ? `<span class="fl-pill ${item.used_today >= item.minutes ? 'red' : 'green'}">FL: ${item.used_today}p</span>`
                         : '';
+                    const lfg = item.local_fg_sec || 0;
+                    const lmed = item.local_media_sec || 0;
+                    const ltot = lfg + lmed;
+                    const ltotMin = Math.floor(ltot / 60);
+                    const gap = ltotMin - (item.used_today || 0);
+                    const locLabel = ltot > 0 ? fmtDur(ltot) : '0p';
+                    const locTag = `<span class="fl-pill ${ltotMin >= item.minutes && item.minutes > 0 ? 'red' : 'blue'}" title="FG: ${fmtDur(lfg)} | Media/BG: ${fmtDur(lmed)}">Local: ${locLabel}${lmed > 0 ? ` (BG ${fmtDur(lmed)})` : ''}</span>`;
+                    let bypassTag = '';
+                    if (ltotMin >= item.minutes && item.minutes > 0) {
+                        bypassTag = `<span class="fl-pill red">🚨 Vượt mốc</span>`;
+                    } else if (gap >= 3) {
+                        bypassTag = Math.floor(lmed / 60) >= 2
+                            ? `<span class="fl-pill amber">⚠️ Lách nền +${gap}p</span>`
+                            : `<span class="fl-pill amber">⚠️ Lệch +${gap}p</span>`;
+                    }
                     return `
                         <div class="fl-row">
                             <div class="fl-row-left">
                                 <span class="fl-row-title">${label}</span>
                                 <span class="fl-row-sub">${item.package}</span>
                             </div>
-                            <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
-                                ${usedTag}${diffTag}
+                            <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+                                ${bypassTag}${locTag}${usedTag}${diffTag}
                             </div>
                         </div>`;
                 }).join('');
+            }
+
+            // Render Local Tracker Tab & Limits Screen Summary
+            const limScrEl = document.getElementById('fl-limits-screen');
+            if (limScrEl) limScrEl.textContent = fmtDur(data.local_screen_sec || 0);
+            const locScrEl = document.getElementById('fl-local-screen');
+            if (locScrEl) locScrEl.textContent = fmtDur(data.local_screen_sec || 0);
+
+            const locApps = (data.local_apps || []).slice().sort((a, b) => (b.fg_sec + b.media_sec) - (a.fg_sec + a.media_sec));
+            const locAppsEl = document.getElementById('fl-local-apps-list');
+            if (locAppsEl) {
+                if (locApps.length === 0) {
+                    locAppsEl.innerHTML = '<div class="empty-state" style="padding:14px;">Chưa có dữ liệu local (đợi ~60s flush).</div>';
+                } else {
+                    locAppsEl.innerHTML = locApps.map(a => {
+                        const tot = a.fg_sec + a.media_sec;
+                        const totMin = Math.floor(tot / 60);
+                        const gap = totMin - (a.fl_used || 0);
+                        const warn = gap >= 3 ? `<span class="fl-pill amber">Lệch +${gap}p</span>` : '';
+                        return `
+                            <div class="fl-row">
+                                <div class="fl-row-left">
+                                    <span class="fl-row-title">${getAppLabel(a.package)}</span>
+                                    <span class="fl-row-sub">${a.package} • FG ${fmtDur(a.fg_sec)}${a.media_sec > 0 ? ' • BG ' + fmtDur(a.media_sec) : ''}</span>
+                                </div>
+                                <div style="display:flex;gap:4px;align-items:center;flex-shrink:0;">
+                                    ${warn}
+                                    <span class="fl-pill green">FL: ${a.fl_used || 0}p</span>
+                                    <span class="fl-pill blue">${fmtDur(tot)}</span>
+                                </div>
+                            </div>`;
+                    }).join('');
+                }
+            }
+
+            const locSess = data.local_sessions || [];
+            const locSessEl = document.getElementById('fl-local-sess-list');
+            if (locSessEl) {
+                if (locSess.length === 0) {
+                    locSessEl.innerHTML = '<div class="empty-state" style="padding:14px;">Chưa có phiên nào được ghi nhận.</div>';
+                } else {
+                    locSessEl.innerHTML = locSess.map(s => `
+                        <div class="fl-row">
+                            <div class="fl-row-left">
+                                <span class="fl-row-title">${getAppLabel(s.package)}</span>
+                                <span class="fl-row-sub">${s.start.slice(0,5)} → ${s.end.slice(0,5)} (${s.type === 'MEDIA' ? 'Nhạc nền' : 'Mở app'})</span>
+                            </div>
+                            <span class="fl-pill ${s.type === 'MEDIA' ? 'amber' : 'blue'}">${fmtDur(s.sec)}</span>
+                        </div>`).join('');
+                }
             }
 
             // Render Always Allowed chips
@@ -1344,6 +1446,40 @@
                 const data = await res.json();
                 if (data.status === 'success') {
                     showToast('🗑️ Đã xóa lịch sử thay đổi');
+                    fetchFlStatus(false);
+                }
+            } catch (err) {
+                showToast('Lỗi kết nối API');
+            }
+        }
+
+        async function toggleLocalEnforce(checkbox) {
+            checkbox.disabled = true;
+            const pw = getStoredPassword();
+            try {
+                const res = await fetch(`/cgi-bin/api.sh?action=local_enforce_toggle&pw=${encodeURIComponent(pw)}`);
+                const data = await res.json();
+                if (data.status === 'success') {
+                    showToast(data.local_enforce ? '🔒 Đã BẬT tự khóa app khi vượt mốc Local' : '🔓 Đã TẮT tự khóa theo Local (chỉ theo dõi)');
+                } else {
+                    checkbox.checked = !checkbox.checked;
+                }
+            } catch (err) {
+                checkbox.checked = !checkbox.checked;
+                showToast('Lỗi kết nối API');
+            } finally {
+                checkbox.disabled = false;
+            }
+        }
+
+        async function clearLocalUsage() {
+            const pw = getStoredPassword();
+            if (!pw) return;
+            try {
+                const res = await fetch(`/cgi-bin/api.sh?action=local_usage_clear&pw=${encodeURIComponent(pw)}`);
+                const data = await res.json();
+                if (data.status === 'success') {
+                    showToast('🗑️ Đã reset log local hôm nay');
                     fetchFlStatus(false);
                 }
             } catch (err) {

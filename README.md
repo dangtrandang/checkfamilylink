@@ -25,7 +25,10 @@
     - `🟡 Đổi giới hạn` / `🟡 Đổi tổng giờ/ngày`
     - `🟢 Thêm giới hạn` / `🟢 Bỏ Luôn cho phép`
   - Tự động gửi email HTML bảng 3 cột (**Ứng dụng / Mục | Cũ | Mới**) Tiếng Việt có dấu về Gmail thông qua Google Apps Script Webhook (không lưu mật khẩu Gmail trên máy con).
-  - Trên Web UI có 3 tab: **⏱️ Giới hạn** (kèm số phút đã dùng hôm nay & nút **🔄 Quét DB**), **📜 Cũ → Mới** (timeline lịch sử thay đổi), và **📧 Gmail** (cấu hình Webhook URL + nút **📧 Gửi mail test**).
+  - Trên Web UI có 4 tab: **⏱️ Giới hạn** (kèm số phút Family Link báo, số phút **Local thực tế**, cảnh báo lệch/lách nền & công tắc **🔒 Khóa theo Local**), **📱 Local Log** (sáng màn hình Local, bảng đối chiếu tất cả app & nhật ký phiên dùng theo giờ), **📜 Cũ → Mới** (timeline lịch sử thay đổi), và **📧 Gmail** (cấu hình Webhook URL + nút **📧 Gửi mail test**).
+- **📊 Local Usage Tracker & Đối chiếu Bypass (`local_tracker.sh`)**:
+  - Tận dụng vòng lặp 5 giây trong `service.sh` để ghi nhận chính xác thời gian mở app trên màn hình (`FG`) và thời gian phát nhạc nền (`MEDIA`), flush xuống file theo ngày mỗi 60 giây.
+  - Đối chiếu trực tiếp 3 mốc: **Local Thực Tế** ↔ **Family Link Đếm** ↔ **Giới Hạn Setup** để phát hiện ngay các kiểu lách giờ (chạy nền/widget, cửa sổ nổi, Dual App...), kèm tùy chọn tự `force-stop` khi vượt mốc Local.
 - **🛡️ Root Internet Firewall (`iptables` + `ip6tables`)**:
   - 3 chế độ điều khiển ngay trên Web UI: **Unlock** (Mở mạng), **Auto Schedule** (Tự khóa theo khung giờ `From` → `To`, hỗ trợ qua đêm như `22:00` → `06:00`), và **Lock Now** (Khóa cứng ngay lập tức).
   - Khi khóa: chặn toàn bộ kết nối mạng (Wi-Fi, 4G/5G, IPv4, IPv6 và phát Wi-Fi Hotspot) của các ứng dụng (`UID >= 10000`), **chỉ cho phép**:
@@ -49,6 +52,7 @@ checkfamilylink/
 ├── module.prop            # Thông tin module (v1.3.0) & hướng dẫn nhanh vào Web UI
 ├── action.sh              # Nút Action trên Magisk: mở thẳng Web UI http://127.0.0.1:8080/
 ├── net_firewall.sh        # Tường lửa iptables/ip6tables & kiểm tra lịch khóa mạng
+├── local_tracker.sh       # Bộ đếm thời gian dùng app thực tế (FG + Media/BG) & log phiên
 ├── fl_monitor.sh          # Giám sát DB kids_supervision, tính diff Cũ->Mới & gửi Gmail Webhook
 ├── fl_reader.dex          # Trình đọc SQLite + PackageManager label siêu nhẹ (~6.6 KB)
 ├── google_apps_script.gs  # Mã nguồn Google Apps Script Webhook gửi email HTML Tiếng Việt
@@ -92,6 +96,13 @@ checkfamilylink/
 - *Lịch Firewall*: `/data/adb/familylock_net.conf`
 - *Cấu hình Gmail Webhook*: `/data/adb/familylock_webhook.conf`
 - *Snapshot & Lịch sử Family Link*: `/data/adb/familylock_policy_current.txt`, `/data/adb/familylock_policy_prev.txt`, `/data/adb/familylock_policy_history.log`, `/data/adb/familylock_app_labels.txt`
+- *Log sử dụng Local & phiên trong ngày*: `/data/adb/familylock_local_usage.txt`, `/data/adb/familylock_local_sessions.log`
+- *Cờ tự khóa theo mốc Local (`0`/`1`)*: `/data/adb/familylock_local_enforce`
+
+### 3. Quản trị khi đã gỡ APK Magisk Manager
+- Sau khi xác nhận module chạy ổn định, có thể gỡ riêng APK `com.topjohnwu.magisk` (`adb uninstall com.topjohnwu.magisk`, **không** dùng Complete Uninstall) — `magiskd` và module vẫn tự chạy sau mỗi lần reboot.
+- Cài lại APK Magisk Manager từ PC khi cần quản trị: `adb install Magisk-Manager-backup.apk`
+- Cập nhật module thẳng qua ADB: `adb push checkfamilylink.zip /data/local/tmp/` rồi `adb shell "su -c 'magisk --install-module /data/local/tmp/checkfamilylink.zip'"` và reboot.
 
 ---
 

@@ -296,11 +296,22 @@ elif [ "$ACTION" = "fl_status" ]; then
         [ ! -f "$FL_LABELS_FILE" ] && touch "$FL_LABELS_FILE"
         [ ! -f "$FL_HIST_FILE" ] && touch "$FL_HIST_FILE"
 
+        LT_USAGE_FILE="/data/adb/familylock_local_usage.txt"
+        LT_SESS_FILE="/data/adb/familylock_local_sessions.log"
+        LT_ENFORCE_FILE="/data/adb/familylock_local_enforce"
+        [ ! -f "$LT_USAGE_FILE" ] && touch "$LT_USAGE_FILE"
+        [ ! -f "$LT_SESS_FILE" ] && touch "$LT_SESS_FILE"
+        local_enforce=$(cat "$LT_ENFORCE_FILE" 2>/dev/null | tr -d '\r\n ')
+        [ "$local_enforce" != "1" ] && local_enforce="0"
+        today_str=$(date +%Y-%m-%d)
+
         $FL_BUSYBOX awk -F'|' \
             -v url="$esc_url" \
             -v email="$esc_email" \
             -v mon="$MONITOR_ENABLED" \
-            -v lscan="$esc_scan" '
+            -v lscan="$esc_scan" \
+            -v lenf="$local_enforce" \
+            -v today="$today_str" '
         function jesc(s) {
             gsub(/\\/, "\\\\", s)
             gsub(/"/, "\\\"", s)
@@ -347,6 +358,26 @@ elif [ "$ACTION" = "fl_status" ]; then
             }
             next
         }
+        ARGIND == 6 {
+            if ($1 == "DATE") {
+                lt_date = $2
+            } else if ($1 == "SCREEN" && lt_date == today) {
+                lt_scr_sec = $2 + 0
+            } else if ($1 == "APP" && lt_date == today && $2 != "") {
+                lt_fg[$2] = $3 + 0
+                lt_med[$2] = $4 + 0
+                lt_n++
+                lt_pkgs[lt_n] = $2
+            }
+            next
+        }
+        ARGIND == 7 {
+            if (NF >= 5) {
+                ls_n++
+                ls_st[ls_n] = $1; ls_en[ls_n] = $2; ls_pkg[ls_n] = $3; ls_ty[ls_n] = $4; ls_sec[ls_n] = $5 + 0
+            }
+            next
+        }
         END {
             printf "{\n"
             printf "  \"status\": \"success\",\n"
@@ -354,14 +385,18 @@ elif [ "$ACTION" = "fl_status" ]; then
             printf "  \"email_to\": \"%s\",\n", email
             printf "  \"monitor_enabled\": %s,\n", (mon == "1" ? "true" : "false")
             printf "  \"last_scan\": \"%s\",\n", lscan
+            printf "  \"local_screen_sec\": %d,\n", lt_scr_sec + 0
+            printf "  \"local_enforce\": %s,\n", (lenf == "1" ? "true" : "false")
 
             printf "  \"limits\": ["
             for (i = 1; i <= lim_n; i++) {
                 p = lim_pkg[i]
                 pm = (p in prev_lim) ? prev_lim[p] : "-1"
                 ut = (p in usage) ? usage[p] : "0"
+                lfg = (p in lt_fg) ? lt_fg[p] : 0
+                lmed = (p in lt_med) ? lt_med[p] : 0
                 if (i > 1) printf ","
-                printf "{\"package\":\"%s\",\"minutes\":%d,\"prev_minutes\":%d,\"used_today\":%d}", jesc(p), lim_min[i]+0, pm+0, ut+0
+                printf "{\"package\":\"%s\",\"minutes\":%d,\"prev_minutes\":%d,\"used_today\":%d,\"local_fg_sec\":%d,\"local_media_sec\":%d}", jesc(p), lim_min[i]+0, pm+0, ut+0, lfg, lmed
             }
             printf "],\n"
 
@@ -386,6 +421,24 @@ elif [ "$ACTION" = "fl_status" ]; then
             }
             printf "},\n"
 
+            printf "  \"local_apps\": ["
+            for (i = 1; i <= lt_n; i++) {
+                p = lt_pkgs[i]
+                ut = (p in usage) ? usage[p] : 0
+                if (i > 1) printf ","
+                printf "{\"package\":\"%s\",\"fg_sec\":%d,\"media_sec\":%d,\"fl_used\":%d}", jesc(p), lt_fg[p], lt_med[p], ut+0
+            }
+            printf "],\n"
+
+            printf "  \"local_sessions\": ["
+            lsc = 0
+            for (i = ls_n; i >= 1 && lsc < 40; i--) {
+                if (lsc > 0) printf ","
+                printf "{\"start\":\"%s\",\"end\":\"%s\",\"package\":\"%s\",\"type\":\"%s\",\"sec\":%d}", jesc(ls_st[i]), jesc(ls_en[i]), jesc(ls_pkg[i]), jesc(ls_ty[i]), ls_sec[i]
+                lsc++
+            }
+            printf "],\n"
+
             printf "  \"history\": ["
             cnt = 0
             for (i = h_n; i >= 1 && cnt < 50; i--) {
@@ -395,7 +448,7 @@ elif [ "$ACTION" = "fl_status" ]; then
             }
             printf "]\n"
             printf "}\n"
-        }' "$FL_PREV_FILE" "$FL_USAGE_FILE" "$FL_CUR_FILE" "$FL_HIST_FILE" "$FL_LABELS_FILE"
+        }' "$FL_PREV_FILE" "$FL_USAGE_FILE" "$FL_CUR_FILE" "$FL_HIST_FILE" "$FL_LABELS_FILE" "$LT_USAGE_FILE" "$LT_SESS_FILE"
     else
         echo "{ \"status\": \"error\", \"message\": \"fl_monitor.sh not found\" }"
     fi
@@ -447,6 +500,21 @@ elif [ "$ACTION" = "fl_history_clear" ]; then
     else
         echo "{ \"status\": \"error\", \"message\": \"fl_monitor.sh not found\" }"
     fi
+elif [ "$ACTION" = "local_enforce_toggle" ]; then
+    LT_ENFORCE_FILE="/data/adb/familylock_local_enforce"
+    cur=$(cat "$LT_ENFORCE_FILE" 2>/dev/null | tr -d '\r\n ')
+    if [ "$cur" = "1" ]; then
+        echo "0" > "$LT_ENFORCE_FILE"
+        echo "{ \"status\": \"success\", \"local_enforce\": false }"
+    else
+        echo "1" > "$LT_ENFORCE_FILE"
+        echo "{ \"status\": \"success\", \"local_enforce\": true }"
+    fi
+elif [ "$ACTION" = "local_usage_clear" ]; then
+    : > /data/adb/familylock_local_usage.txt
+    : > /data/adb/familylock_local_sessions.log
+    rm -f /dev/fl_local_tracker/*.app 2>/dev/null
+    echo "{ \"status\": \"success\", \"message\": \"Da xoa log local hom nay\" }"
 else
     echo "{ \"status\": \"error\", \"message\": \"Invalid action or missing parameters\" }"
 fi
