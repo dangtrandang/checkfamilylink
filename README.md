@@ -103,11 +103,15 @@ checkfamilylink/
 - *Log sử dụng Local & phiên trong ngày*: `/data/adb/familylock_local_usage.txt`, `/data/adb/familylock_local_sessions.log`
 - *Cờ tự khóa theo mốc Local (`0`/`1`)*: `/data/adb/familylock_local_enforce`
 - *Thời gian tắt màn hình ép buộc (ms)*: `/data/adb/familylock_screen_timeout`
+- *Tailscale ngầm (tùy chọn, không đóng gói vào ZIP)*: `/data/adb/tailscale/` (`tailscaled`, `tailscale`, `authkey`, `tailscaled.state`)
 
-### 3. Quản trị khi đã gỡ APK Magisk Manager
+### 3. Quản trị khi đã gỡ APK Magisk Manager & Truy cập từ xa (Tailscale)
 - Sau khi xác nhận module chạy ổn định, có thể gỡ riêng APK `com.topjohnwu.magisk` (`adb uninstall com.topjohnwu.magisk`, **không** dùng Complete Uninstall) — `magiskd` và module vẫn tự chạy sau mỗi lần reboot.
 - Cài lại APK Magisk Manager từ PC khi cần quản trị: `adb install Magisk-Manager-backup.apk`
 - Cập nhật module thẳng qua ADB: `adb push checkfamilylink.zip /data/local/tmp/` rồi `adb shell "su -c 'magisk --install-module /data/local/tmp/checkfamilylink.zip'"` và reboot.
+- **Truy cập Web UI từ xa qua Tailscale (`userspace-networking`):**
+  - Đặt 2 binary Linux `arm64` (`tailscaled`, `tailscale`) và file `/data/adb/tailscale/authkey` (chứa key `tskey-auth-...`) trên máy con; `service.sh` sẽ tự khởi chạy ngầm lúc boot (không tạo icon app, không đụng định tuyến/DNS của máy, vẫn thông khi Firewall khóa).
+  - Bật **Disable key expiry** trên `login.tailscale.com/admin/machines` và truy cập Web UI qua `http://<IP-Tailscale>:8080`.
 
 ---
 
