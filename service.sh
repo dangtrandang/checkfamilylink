@@ -51,25 +51,30 @@ fi
 
 # Optional Tailscale daemon (userspace-networking, invisible to Android UI)
 TS_DIR="/data/adb/tailscale"
-if [ -x "$TS_DIR/tailscaled" ] && [ -x "$TS_DIR/tailscale" ]; then
-    log -t "$TAG" "Starting tailscaled (userspace-networking)..."
-    pkill -f "$TS_DIR/tailscaled" >/dev/null 2>&1
-    SSL_CERT_DIR=/system/etc/security/cacerts \
-    "$TS_DIR/tailscaled" \
-        --tun=userspace-networking \
-        --state="$TS_DIR/tailscaled.state" \
-        --socket="$TS_DIR/tailscaled.sock" \
-        >/dev/null 2>&1 &
-    (
-        sleep 4
-        if [ -f "$TS_DIR/tailscaled.state" ] && [ -s "$TS_DIR/tailscaled.state" ]; then
-            SSL_CERT_DIR=/system/etc/security/cacerts "$TS_DIR/tailscale" --socket="$TS_DIR/tailscaled.sock" up --hostname="kid-phone" >/dev/null 2>&1
-        elif [ -f "$TS_DIR/authkey" ]; then
-            ts_key=$(cat "$TS_DIR/authkey" 2>/dev/null | tr -d '\r\n ')
-            [ -n "$ts_key" ] && SSL_CERT_DIR=/system/etc/security/cacerts "$TS_DIR/tailscale" --socket="$TS_DIR/tailscaled.sock" up --authkey="$ts_key" --hostname="kid-phone" >/dev/null 2>&1
-        fi
-    ) &
-fi
+start_tailscaled() {
+    if [ -x "$TS_DIR/tailscaled" ] && [ -x "$TS_DIR/tailscale" ]; then
+        log -t "$TAG" "Starting tailscaled (userspace-networking)..."
+        pkill -f "$TS_DIR/tailscaled" >/dev/null 2>&1
+        rm -f "$TS_DIR/tailscaled.sock"
+        mkdir -p "$TS_DIR/cache" 2>/dev/null
+        HOME="$TS_DIR" XDG_CACHE_HOME="$TS_DIR/cache" SSL_CERT_DIR=/system/etc/security/cacerts \
+        "$TS_DIR/tailscaled" \
+            --tun=userspace-networking \
+            --state="$TS_DIR/tailscaled.state" \
+            --socket="$TS_DIR/tailscaled.sock" \
+            </dev/null >/dev/null 2>&1 &
+        (
+            sleep 4
+            if [ -f "$TS_DIR/tailscaled.state" ] && [ -s "$TS_DIR/tailscaled.state" ]; then
+                HOME="$TS_DIR" SSL_CERT_DIR=/system/etc/security/cacerts "$TS_DIR/tailscale" --socket="$TS_DIR/tailscaled.sock" up --hostname="kid-phone" </dev/null >/dev/null 2>&1
+            elif [ -f "$TS_DIR/authkey" ]; then
+                ts_key=$(cat "$TS_DIR/authkey" 2>/dev/null | tr -d '\r\n ')
+                [ -n "$ts_key" ] && HOME="$TS_DIR" SSL_CERT_DIR=/system/etc/security/cacerts "$TS_DIR/tailscale" --socket="$TS_DIR/tailscaled.sock" up --authkey="$ts_key" --hostname="kid-phone" </dev/null >/dev/null 2>&1
+            fi
+        ) &
+    fi
+}
+start_tailscaled
 
 if [ -f "$MODDIR/fl_monitor.sh" ]; then
     . "$MODDIR/fl_monitor.sh"
@@ -179,6 +184,9 @@ done
             mon_tick=0
             if [ -f "$MODDIR/fl_monitor.sh" ]; then
                 ( . "$MODDIR/fl_monitor.sh"; scan_familylink_policy ) >/dev/null 2>&1 &
+            fi
+            if [ -x "$TS_DIR/tailscaled" ] && ! pidof tailscaled >/dev/null 2>&1; then
+                start_tailscaled
             fi
         fi
         
