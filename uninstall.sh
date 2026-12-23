@@ -40,5 +40,6 @@ rm -f /data/adb/familylock_local_usage.txt
 rm -f /data/adb/familylock_local_sessions.log
 rm -f /data/adb/familylock_local_enforce
 rm -f /data/adb/familylock_screen_timeout
+rm -f /data/adb/familylock_guard.log
 
 log -t FamilyLockModule "Module uninstalled. Web UI stopped, notification bubbles restored, AppOps reset, and persistent configs cleaned up."

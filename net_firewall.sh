@@ -10,7 +10,7 @@ NET_ACTIVE_FILE="/data/adb/familylock_net_active"
 NET_WHITELIST_FILE="/data/adb/familylock_net_whitelist.txt"
 CHAIN="FL_NET_LOCK"
 FWD_CHAIN="FL_NET_LOCK_FWD"
-ALLOWED_NET_PKGS="com.google.android.apps.kids.familylinkhelper com.google.android.gms com.google.android.gsf com.android.captiveportallogin com.google.android.apps.wellbeing com.android.vending com.google.android.ext.services com.google.android.configupdater"
+ALLOWED_NET_PKGS="com.google.android.apps.kids.familylinkhelper com.google.android.gms com.google.android.gsf com.android.captiveportallogin com.google.android.apps.wellbeing com.google.android.ext.services com.google.android.configupdater"
 
 IPT_WAIT=""
 if iptables -w -L OUTPUT -n >/dev/null 2>&1; then

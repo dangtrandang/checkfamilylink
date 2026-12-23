@@ -38,7 +38,7 @@
   - Khi khóa: chặn toàn bộ kết nối mạng (Wi-Fi, 4G/5G, IPv4, IPv6 và phát Wi-Fi Hotspot) của các ứng dụng (`UID >= 10000`), **chỉ cho phép**:
     - `localhost` (`lo`) để truy cập Web UI.
     - Hệ thống lõi (`UID 0–9999`).
-    - **Family Link & Google Services** (`familylinkhelper`, `gms`, `gsf`, `captiveportallogin`, `wellbeing`, `vending`, `ext.services`, `configupdater`) để phụ huynh vẫn gửi lệnh khóa/mở khóa từ xa bình thường.
+    - **Family Link & Google Services** (`familylinkhelper`, `gms`, `gsf`, `captiveportallogin`, `wellbeing`, `ext.services`, `configupdater`) để phụ huynh vẫn gửi lệnh khóa/mở khóa từ xa bình thường. *(CH Play `com.android.vending` vẫn hoạt động bình thường ngoài giờ khóa và tuân theo tường lửa khi đang khóa mạng.)*
     - Các ứng dụng được gạt công tắc **Net** cho phép riêng.
 - **Quản lý ứng dụng toàn diện (Bg Block, Net & Overlay)**:
   - Tự động quét tất cả ứng dụng bên thứ 3 và đồng bộ tên app thật từ `PackageManager`.
@@ -46,6 +46,7 @@
   - Thanh lọc nhanh kèm số lượng trực tiếp (**Tất cả / Đang chặn / Chặn nền / Vẽ đè / Mở mạng**), hỗ trợ tìm theo tên app, package hoặc gõ `overlay` / `bg`.
 - **Giám sát thời gian thực (Real-time Enforcer)**:
   - Vòng lặp ngầm mỗi **5 giây** tự động đồng bộ Firewall theo lịch, thu hồi quyền vẽ đè (`ignore`), chặn phát nhạc/media chạy ngầm khi Family Link khóa máy, và quét thay đổi DB Family Link mỗi **60 giây**.
+  - Trong giờ khóa tường lửa, **chỉ đưa về màn hình chính** (không kill, không `force-stop`, không disable `gms` hay thành phần Google) khi phát hiện đúng 4 Activity lách WebView đã xác minh (`FeedbackAlohaActivity`, `HelpActivity`, `OctarineWebviewActivity`, `OctarineActivity`) và ghi log mọi lần can thiệp vào `/data/adb/familylock_guard.log`.
 - **Gỡ cài đặt sạch sẽ**: Khi gỡ module qua Magisk, `uninstall.sh` tự động gỡ bỏ các rule `FL_NET_LOCK` / `FL_NET_LOCK_FWD`, khôi phục AppOps về mặc định và dọn dẹp cấu hình.
 
 ---
@@ -103,6 +104,7 @@ checkfamilylink/
 - *Snapshot & Lịch sử Family Link*: `/data/adb/familylock_policy_current.txt`, `/data/adb/familylock_policy_prev.txt`, `/data/adb/familylock_policy_history.log`, `/data/adb/familylock_app_labels.txt`
 - *Log sử dụng Local & phiên trong ngày*: `/data/adb/familylock_local_usage.txt`, `/data/adb/familylock_local_sessions.log`
 - *Cờ tự khóa theo mốc Local (`0`/`1`)*: `/data/adb/familylock_local_enforce`
+- *Log can thiệp đưa về Home trong giờ khóa*: `/data/adb/familylock_guard.log`
 - *Thời gian tắt màn hình ép buộc (ms)*: `/data/adb/familylock_screen_timeout`
 - *Tailscale ngầm (tùy chọn, không đóng gói vào ZIP)*: `/data/adb/tailscale/` (`tailscaled`, `tailscale`, `authkey`, `tailscaled.state`)
 

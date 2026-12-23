@@ -120,6 +120,50 @@ if [ ! -f "$BG_BLOCK_FILE" ]; then
     echo "com.spotify.music" > "$BG_BLOCK_FILE"
 fi
 
+GUARD_LOG_FILE="/data/adb/familylock_guard.log"
+
+normalize_component() {
+    comp="$1"
+    pkg="${comp%%/*}"
+    cls="${comp#*/}"
+    case "$cls" in
+        .*) cls="${pkg}${cls}" ;;
+    esac
+    echo "${pkg}|${cls}"
+}
+
+log_guard_event() {
+    g_lock_state="$1"
+    g_comp="$2"
+    g_action="$3"
+    g_result="$4"
+    g_ts=$(date '+%Y-%m-%d %H:%M:%S')
+    echo "${g_ts}|${g_lock_state}|${g_comp}|${g_action}|${g_result}" >> "$GUARD_LOG_FILE" 2>/dev/null
+    if [ -f "$GUARD_LOG_FILE" ]; then
+        g_lines=$(wc -l < "$GUARD_LOG_FILE" 2>/dev/null)
+        if [ "${g_lines:-0}" -gt 300 ]; then
+            tail -n 200 "$GUARD_LOG_FILE" > "${GUARD_LOG_FILE}.tmp" 2>/dev/null && mv "${GUARD_LOG_FILE}.tmp" "$GUARD_LOG_FILE" 2>/dev/null
+        fi
+    fi
+    log -t "$TAG" "Guard[${g_lock_state}] ${g_comp} -> ${g_action} (${g_result})"
+}
+
+is_monitored_bypass_activity() {
+    g_pkg="$1"
+    g_cls="$2"
+    if [ "$g_pkg" = "com.google.android.gms" ]; then
+        case "$g_cls" in
+            com.google.android.gms.feedback.FeedbackAlohaActivity|\
+            com.google.android.gms.googlehelp.helpactivities.HelpActivity|\
+            com.google.android.gms.octarine.ui.OctarineWebviewActivity|\
+            com.google.android.gms.octarine.ui.OctarineActivity)
+                return 0
+                ;;
+        esac
+    fi
+    return 1
+}
+
 is_pkg_running() {
     pidof "$1" >/dev/null 2>&1 && return 0
     ps -A -o ARGS 2>/dev/null | grep -q "^$1$" && return 0
@@ -260,6 +304,41 @@ done
 
         if [ "$LT_LOADED" = "1" ]; then
             lt_track_tick "$fg_all" "$is_screen_off" "$is_fl_locked" 5
+        fi
+
+        # Safe Home redirect for verified GMS WebView bypass Activities during lock hours only
+        # Does NOT kill, force-stop, or disable com.google.android.gms or any Google component.
+        is_net_locked=false
+        if [ "$(cat /data/adb/familylock_net_active 2>/dev/null | tr -d '\r\n ')" = "1" ]; then
+            is_net_locked=true
+        fi
+        if [ "$is_net_locked" = true ] && [ "$is_screen_off" = false ] && [ "$is_fl_locked" = false ]; then
+            resumed_comp=$(echo "$fg_act" | grep -oE '[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+/[a-zA-Z0-9_.$]+' | head -n1)
+            focused_app_comp=$(echo "$fg_win" | grep "mFocusedApp=" | grep -oE '[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+/[a-zA-Z0-9_.$]+' | head -n1)
+            if [ -n "$resumed_comp" ]; then
+                norm_res=$(normalize_component "$resumed_comp")
+                resumed_pkg="${norm_res%%|*}"
+                resumed_cls="${norm_res#*|}"
+                focused_app_pkg=""
+                if [ -n "$focused_app_comp" ]; then
+                    focused_app_pkg="${focused_app_comp%%/*}"
+                fi
+                if is_monitored_bypass_activity "$resumed_pkg" "$resumed_cls"; then
+                    if [ -z "$focused_app_pkg" ] || [ "$focused_app_pkg" = "$resumed_pkg" ]; then
+                        type read_net_conf >/dev/null 2>&1 && read_net_conf
+                        lock_state="NET_LOCKED(${NET_MODE:-UNKNOWN}:${NET_START:-?}-${NET_END:-?})"
+                        am start -a android.intent.action.MAIN -c android.intent.category.HOME </dev/null >/dev/null 2>&1
+                        act_rc=$?
+                        action_taken="REDIRECT_HOME(am_start)"
+                        if [ "$act_rc" -ne 0 ]; then
+                            input keyevent KEYCODE_HOME </dev/null >/dev/null 2>&1
+                            act_rc=$?
+                            action_taken="REDIRECT_HOME(keyevent_fallback)"
+                        fi
+                        log_guard_event "$lock_state" "${resumed_pkg}/${resumed_cls}" "$action_taken" "rc=${act_rc}"
+                    fi
+                fi
+            fi
         fi
 
         # 1. When Family Link lockscreen is active, stop Spotify and any active 3rd-party media sessions
