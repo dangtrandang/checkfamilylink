@@ -13,7 +13,7 @@
   - Tự khởi động ngầm sau khi thiết bị boot hoàn tất dưới quyền root.
   - Hỗ trợ nút **Action** (`action.sh`) ngay trong ứng dụng Magisk để bật web server (nếu chưa chạy) và mở thẳng trang quản trị `http://127.0.0.1:8080/`.
 - **Trang quản trị Web UI bảo mật (Port `8080`)**:
-  - Giao diện **Modern SaaS Admin Dashboard** tối giản, chạy **100% offline** (không phụ thuộc CDN/font ngoài), hỗ trợ **chủ đề Sáng / Tối**, 4 thẻ KPI phân màu trực quan và bố cục 2 cột (40/60 trên PC, 1 cột trên điện thoại).
+  - Giao diện **Modern SaaS Admin Dashboard** tối giản, chạy **100% offline** (không phụ thuộc CDN/font ngoài), hỗ trợ **chủ đề Sáng / Tối** (đồng bộ cả `<input type="time">`), 4 thẻ KPI phân màu rõ nghĩa (**Trạng thái mạng**, **Tự tắt màn hình**, **Dùng hôm nay**, **Kiểm soát ứng dụng** — 4 cột trên PC, lưới **2×2** gọn gàng trên điện thoại) và bố cục responsive bỏ cuộn lồng nhau trên mobile.
   - Chạy `busybox httpd` tại cổng `8080`, truy cập trực tiếp trên máy con (`http://127.0.0.1:8080`) hoặc từ máy tính/điện thoại khác cùng Wi-Fi (`http://<IP-WiFi-máy-con>:8080`).
   - Mật khẩu truy cập: **`meocon0301`** (tự khóa sau 30 giây không thao tác).
   - Thông báo Toast tiếng Việt trực quan cho mọi thao tác.
@@ -29,20 +29,21 @@
     - `🟡 Đổi giới hạn` / `🟡 Đổi tổng giờ/ngày`
     - `🟢 Thêm giới hạn` / `🟢 Bỏ Luôn cho phép`
   - Tự động gửi email HTML bảng 3 cột (**Ứng dụng / Mục | Cũ | Mới**) Tiếng Việt có dấu về Gmail thông qua Google Apps Script Webhook (không lưu mật khẩu Gmail trên máy con).
-  - Trên Web UI có 4 tab: **⏱️ Giới hạn** (kèm số phút Family Link báo, số phút **Local thực tế**, cảnh báo lệch/lách nền & công tắc **🔒 Khóa theo Local**), **📱 Local Log** (sáng màn hình Local, bảng đối chiếu tất cả app & nhật ký phiên dùng theo giờ), **📜 Cũ → Mới** (timeline lịch sử thay đổi), và **📧 Gmail** (cấu hình Webhook URL + nút **📧 Gửi mail test**).
+  - Trên Web UI có 4 tab: **Giới hạn** (tự ưu tiên app vượt mốc / lệch Family Link / đã dùng lên đầu, kèm summary chips, thu gọn app chưa dùng, tô nổi bật hạn mức **hôm nay**, và công tắc **Tự khóa app khi vượt mốc Local**), **Nhật ký Local** (thanh mức dùng tương đối, bảng đối chiếu tất cả app & nhật ký phiên dùng theo giờ), **Lịch sử** (badge màu **Cũ → Mới**), và **Gmail** (cấu hình Webhook URL + nút **Gửi mail thử**).
 - **📊 Local Usage Tracker & Đối chiếu Bypass (`local_tracker.sh`)**:
   - Tận dụng vòng lặp 5 giây trong `service.sh` để ghi nhận chính xác thời gian mở app trên màn hình (`FG`) và thời gian phát nhạc nền (`MEDIA`), flush xuống file theo ngày mỗi 60 giây.
   - Đối chiếu trực tiếp 3 mốc: **Local Thực Tế** ↔ **Family Link Đếm** ↔ **Giới Hạn Setup** để phát hiện ngay các kiểu lách giờ (chạy nền/widget, cửa sổ nổi, Dual App...), kèm tùy chọn tự `force-stop` khi vượt mốc Local.
 - **🛡️ Root Internet Firewall (`iptables` + `ip6tables`)**:
-  - 3 chế độ điều khiển ngay trên Web UI: **Unlock** (Mở mạng), **Auto Schedule** (Tự khóa theo khung giờ `From` → `To`, hỗ trợ qua đêm như `22:00` → `06:00`), và **Lock Now** (Khóa cứng ngay lập tức).
+  - 3 chế độ điều khiển rõ nghĩa ngay trên Web UI: **Mở tự do**, **Khóa theo lịch** (tự khóa theo khung giờ `Khóa từ` → `Đến`, hỗ trợ qua đêm như `22:00` → `06:00`), và **Khóa ngay**, với nhãn trạng thái **Đang cho phép** / **Đang khóa mạng** không gây nhầm lẫn.
   - Khi khóa: chặn toàn bộ kết nối mạng (Wi-Fi, 4G/5G, IPv4, IPv6 và phát Wi-Fi Hotspot) của các ứng dụng (`UID >= 10000`), **chỉ cho phép**:
     - `localhost` (`lo`) để truy cập Web UI.
     - Hệ thống lõi (`UID 0–9999`).
     - **Family Link & Google Services** (`familylinkhelper`, `gms`, `gsf`, `captiveportallogin`, `wellbeing`, `vending`, `ext.services`, `configupdater`) để phụ huynh vẫn gửi lệnh khóa/mở khóa từ xa bình thường.
     - Các ứng dụng được gạt công tắc **Net** cho phép riêng.
 - **Quản lý ứng dụng toàn diện (Bg Block, Net & Overlay)**:
-  - Tự động quét tất cả ứng dụng bên thứ 3, hỗ trợ công tắc **Bg Block** (chặn chạy ngầm/widget), **Net** (cho phép Internet khi khóa mạng) và **Overlay** (chặn/cho phép vẽ đè cửa sổ nổi).
-  - Gõ `overlay` hoặc `bg` vào ô tìm kiếm để lọc nhanh.
+  - Tự động quét tất cả ứng dụng bên thứ 3 và đồng bộ tên app thật từ `PackageManager`.
+  - Dùng **nút trạng thái dạng pill có màu ngữ nghĩa** (có viền trái màu cho app đang bị chặn, không còn nhầm lẫn cực tính giữa các công tắc): **Chặn chạy nền** (đỏ: *Đang chặn*), **Mạng khi khóa** (xanh dương: *Luôn mở*), và **Cửa sổ nổi / Vẽ đè** (vàng: *Đang chặn*, xanh lá: *Cho phép*). Trên mobile tự động xếp thành 3 hàng có nhãn tiếng Việt rõ ràng.
+  - Thanh lọc nhanh kèm số lượng trực tiếp (**Tất cả / Đang chặn / Chặn nền / Vẽ đè / Mở mạng**), hỗ trợ tìm theo tên app, package hoặc gõ `overlay` / `bg`.
 - **Giám sát thời gian thực (Real-time Enforcer)**:
   - Vòng lặp ngầm mỗi **5 giây** tự động đồng bộ Firewall theo lịch, thu hồi quyền vẽ đè (`ignore`), chặn phát nhạc/media chạy ngầm khi Family Link khóa máy, và quét thay đổi DB Family Link mỗi **60 giây**.
 - **Gỡ cài đặt sạch sẽ**: Khi gỡ module qua Magisk, `uninstall.sh` tự động gỡ bỏ các rule `FL_NET_LOCK` / `FL_NET_LOCK_FWD`, khôi phục AppOps về mặc định và dọn dẹp cấu hình.
@@ -68,7 +69,7 @@ checkfamilylink/
 ├── src/
 │   └── FlReader.java      # Source Java biên dịch ra fl_reader.dex
 ├── webroot/
-│   ├── index.html         # Giao diện Web UI Dark Mode (Firewall + Family Link Monitor + App Controls)
+│   ├── index.html         # Giao diện Web UI Sáng/Tối responsive (Firewall + Family Link Monitor + App Controls)
 │   └── cgi-bin/
 │       └── api.sh         # CGI API (app list, Overlay/Net/Bg toggles, Firewall, FL Monitor & Webhook)
 ├── checkfamilylink.zip    # File ZIP đóng gói sẵn để flash trực tiếp qua Magisk
