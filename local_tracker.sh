@@ -3,10 +3,11 @@
 # Tracks actual foreground (FG) and background media (MEDIA) seconds per app
 # in memory and flushes to /data/adb/familylock_local_usage.txt every ~60s.
 
-LT_USAGE_FILE="/data/adb/familylock_local_usage.txt"
-LT_SESS_FILE="/data/adb/familylock_local_sessions.log"
-LT_ENFORCE_FILE="/data/adb/familylock_local_enforce"
-LT_RAM_DIR="/dev/fl_local_tracker"
+LT_USAGE_FILE="${LT_USAGE_FILE:-/data/adb/familylock_local_usage.txt}"
+LT_SESS_FILE="${LT_SESS_FILE:-/data/adb/familylock_local_sessions.log}"
+LT_ENFORCE_FILE="${LT_ENFORCE_FILE:-/data/adb/familylock_local_enforce}"
+LT_RESET_FLAG="${LT_RESET_FLAG:-/data/adb/familylock_local_reset}"
+LT_RAM_DIR="${LT_RAM_DIR:-/dev/fl_local_tracker}"
 
 LT_BUSYBOX="/data/adb/magisk/busybox"
 if [ ! -x "$LT_BUSYBOX" ]; then
@@ -15,17 +16,46 @@ fi
 
 LT_DATE=""
 LT_SCREEN_SEC=0
-LT_FLUSH_TICK=0
+LT_LAST_EPOCH=0
+LT_LAST_HMS=""
+LT_LAST_FLUSH_EPOCH=0
 LT_SESS_PKG=""
+LT_SESS_ACT=""
 LT_SESS_TYPE=""
 LT_SESS_START=""
 LT_SESS_SEC=0
+
+lt_format_activity() {
+    pkg="$1"
+    raw_cls="$2"
+    raw_cls=$(printf '%s' "$raw_cls" | tr -d '|\r\n ')
+    [ -z "$raw_cls" ] && return
+    case "$raw_cls" in
+        .*)
+            raw_cls="${raw_cls#.}"
+            ;;
+        "${pkg}."*)
+            raw_cls="${raw_cls#"${pkg}".}"
+            ;;
+        *.*.*.*)
+            last2=$(printf '%s' "$raw_cls" | $LT_BUSYBOX awk -F'.' 'NF >= 2 { print $(NF-1) "." $NF }')
+            [ -n "$last2" ] && raw_cls="$last2"
+            ;;
+    esac
+    printf '%s' "$raw_cls"
+}
 
 lt_init_ram() {
     mkdir -p "$LT_RAM_DIR" 2>/dev/null
     today=$(date +%Y-%m-%d)
     LT_DATE="$today"
     LT_SCREEN_SEC=0
+    LT_SESS_PKG=""
+    LT_SESS_ACT=""
+    LT_SESS_TYPE=""
+    LT_SESS_START=""
+    LT_SESS_SEC=0
+    LT_LAST_FLUSH_EPOCH=$(date +%s)
     rm -f "$LT_RAM_DIR"/*.app 2>/dev/null
 
     if [ -f "$LT_USAGE_FILE" ]; then
@@ -42,6 +72,8 @@ lt_init_ram() {
             # New day: archive/reset
             : > "$LT_SESS_FILE"
         fi
+    else
+        : > "$LT_SESS_FILE"
     fi
 }
 
@@ -96,7 +128,7 @@ lt_get_total_min() {
 lt_close_session() {
     end_hms="$1"
     if [ -n "$LT_SESS_PKG" ] && [ "$LT_SESS_SEC" -ge 10 ]; then
-        echo "${LT_SESS_START}|${end_hms}|${LT_SESS_PKG}|${LT_SESS_TYPE}|${LT_SESS_SEC}" >> "$LT_SESS_FILE"
+        echo "${LT_SESS_START}|${end_hms}|${LT_SESS_PKG}|${LT_SESS_TYPE}|${LT_SESS_SEC}|${LT_SESS_ACT}" >> "$LT_SESS_FILE"
         # Keep session log bounded to last 200 lines
         if [ -f "$LT_SESS_FILE" ]; then
             lines=$(wc -l < "$LT_SESS_FILE" 2>/dev/null)
@@ -106,6 +138,7 @@ lt_close_session() {
         fi
     fi
     LT_SESS_PKG=""
+    LT_SESS_ACT=""
     LT_SESS_TYPE=""
     LT_SESS_START=""
     LT_SESS_SEC=0
@@ -115,26 +148,76 @@ lt_track_tick() {
     fg_all="$1"
     is_screen_off="$2"
     is_fl_locked="$3"
-    step_sec="${4:-5}"
+    is_keyguard="${4:-false}"
 
+    now_epoch=$(date +%s)
     today=$(date +%Y-%m-%d)
     now_hms=$(date +%H:%M:%S)
 
+    # Sync RAM reset requested from Web UI (local_usage_clear)
+    if [ -f "$LT_RESET_FLAG" ]; then
+        rm -f "$LT_RESET_FLAG" "$LT_RAM_DIR"/*.app 2>/dev/null
+        : > "$LT_SESS_FILE"
+        LT_DATE="$today"
+        LT_SCREEN_SEC=0
+        LT_SESS_PKG=""
+        LT_SESS_ACT=""
+        LT_SESS_TYPE=""
+        LT_SESS_START=""
+        LT_SESS_SEC=0
+        LT_LAST_EPOCH="$now_epoch"
+        LT_LAST_HMS="$now_hms"
+        LT_LAST_FLUSH_EPOCH="$now_epoch"
+        lt_flush_disk
+        return 0
+    fi
+
+    # Day rollover: close prior session at last known timestamp before clearing
     if [ "$LT_DATE" != "$today" ]; then
-        lt_close_session "$now_hms"
+        lt_close_session "${LT_LAST_HMS:-23:59:59}"
         lt_init_ram
+        lt_flush_disk
+        LT_LAST_EPOCH="$now_epoch"
+        LT_LAST_HMS="$now_hms"
+        LT_LAST_FLUSH_EPOCH="$now_epoch"
+    fi
+
+    # Compute real elapsed seconds and guard against Doze/sleep/stall gaps (>30s)
+    is_gap=false
+    if [ "${LT_LAST_EPOCH:-0}" -le 0 ] || [ "$now_epoch" -lt "$LT_LAST_EPOCH" ]; then
+        step_sec=5
+    else
+        raw_delta=$((now_epoch - LT_LAST_EPOCH))
+        if [ "$raw_delta" -gt 30 ]; then
+            is_gap=true
+            lt_close_session "${LT_LAST_HMS:-$now_hms}"
+            step_sec=5
+        elif [ "$raw_delta" -le 0 ]; then
+            step_sec=1
+        else
+            step_sec="$raw_delta"
+        fi
     fi
 
     cur_fg=""
-    if [ "$is_screen_off" = false ] && [ "$is_fl_locked" = false ]; then
+    cur_act=""
+    if [ "$is_screen_off" = false ] && [ "$is_keyguard" = false ] && [ "$is_fl_locked" = false ]; then
         LT_SCREEN_SEC=$((LT_SCREEN_SEC + step_sec))
-        cur_fg=$(echo "$fg_all" | grep -oE '[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+/' | head -n1 | tr -d '/')
+        cur_comp=$(echo "$fg_all" | grep -oE '[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+/[a-zA-Z0-9_.$]+' | head -n1)
+        if [ -n "$cur_comp" ]; then
+            cur_fg="${cur_comp%%/*}"
+            cur_raw_cls="${cur_comp#*/}"
+        else
+            cur_raw_cls=""
+        fi
         case "$cur_fg" in
             com.miui.home|com.android.systemui|com.google.android.apps.kids.familylinkhelper|"")
                 cur_fg=""
+                cur_raw_cls=""
                 ;;
         esac
         if [ -n "$cur_fg" ]; then
+            cur_act=$(lt_format_activity "$cur_fg" "$cur_raw_cls")
             lt_add_sec "$cur_fg" "FG" "$step_sec"
         fi
     fi
@@ -165,15 +248,28 @@ lt_track_tick() {
     # Update session timeline (prioritize active FG app, else active BG media)
     sess_pkg=""
     sess_type=""
+    sess_act=""
     if [ -n "$cur_fg" ]; then
         sess_pkg="$cur_fg"
         sess_type="FG"
+        sess_act="$cur_act"
     elif [ -n "$cur_bg_media" ]; then
         sess_pkg="$cur_bg_media"
         sess_type="MEDIA"
+        sess_act=""
     fi
 
+    same_sess=false
     if [ "$sess_pkg" = "$LT_SESS_PKG" ] && [ "$sess_type" = "$LT_SESS_TYPE" ]; then
+        if [ "$sess_pkg" = "com.google.android.gms" ]; then
+            [ "$sess_act" = "$LT_SESS_ACT" ] && same_sess=true
+        else
+            same_sess=true
+            [ -n "$sess_act" ] && LT_SESS_ACT="$sess_act"
+        fi
+    fi
+
+    if [ "$same_sess" = true ]; then
         if [ -n "$sess_pkg" ]; then
             LT_SESS_SEC=$((LT_SESS_SEC + step_sec))
         fi
@@ -181,6 +277,7 @@ lt_track_tick() {
         lt_close_session "$now_hms"
         if [ -n "$sess_pkg" ]; then
             LT_SESS_PKG="$sess_pkg"
+            LT_SESS_ACT="$sess_act"
             LT_SESS_TYPE="$sess_type"
             LT_SESS_START="$now_hms"
             LT_SESS_SEC="$step_sec"
@@ -204,9 +301,11 @@ lt_track_tick() {
         fi
     fi
 
-    LT_FLUSH_TICK=$((LT_FLUSH_TICK + 1))
-    if [ "$LT_FLUSH_TICK" -ge 12 ]; then
-        LT_FLUSH_TICK=0
+    if [ $((now_epoch - LT_LAST_FLUSH_EPOCH)) -ge 60 ]; then
+        LT_LAST_FLUSH_EPOCH="$now_epoch"
         lt_flush_disk
     fi
+
+    LT_LAST_EPOCH="$now_epoch"
+    LT_LAST_HMS="$now_hms"
 }

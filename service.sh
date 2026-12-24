@@ -289,7 +289,8 @@ done
 
         # --- Family Link Lock & Background/Widget Media Enforcer ---
         fg_act=$(dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|topResumedActivity|ResumedActivity")
-        fg_win=$(dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp")
+        win_dump=$(dumpsys window 2>/dev/null)
+        fg_win=$(printf '%s\n' "$win_dump" | grep -E "mCurrentFocus|mFocusedApp")
         fg_all="$fg_act $fg_win"
 
         is_fl_locked=false
@@ -302,8 +303,13 @@ done
             is_screen_off=true
         fi
 
+        is_keyguard=false
+        if printf '%s\n' "$win_dump" | grep -qE "isStatusBarKeyguard=true|mDreamingLockscreen=true|showingAndNotOccluded=true"; then
+            is_keyguard=true
+        fi
+
         if [ "$LT_LOADED" = "1" ]; then
-            lt_track_tick "$fg_all" "$is_screen_off" "$is_fl_locked" 5
+            lt_track_tick "$fg_all" "$is_screen_off" "$is_fl_locked" "$is_keyguard"
         fi
 
         # Safe Home redirect for verified GMS WebView bypass Activities during lock hours only

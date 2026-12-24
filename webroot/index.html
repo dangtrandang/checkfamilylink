@@ -2504,14 +2504,17 @@
             const locSess = data.local_sessions || [];
             document.getElementById('fl-local-sess-list').innerHTML = locSess.length === 0
                 ? '<div class="empty-state">Chưa có phiên nào được ghi nhận.</div>'
-                : locSess.map(s => `
+                : locSess.map(s => {
+                    const actSuffix = s.activity ? ` · ${escHtml(s.activity)}` : '';
+                    return `
                     <div class="flat-row">
                         <div style="min-width:0;flex:1;">
                             <div style="font-weight:500;">${escHtml(getAppLabel(s.package))}</div>
-                            <div class="limit-sub">${escHtml(s.start.slice(0,5))}–${escHtml(s.end.slice(0,5))} · ${s.type === 'MEDIA' ? 'Nhạc nền' : 'Mở app'}</div>
+                            <div class="limit-sub" title="${escHtml(s.activity || '')}">${escHtml(s.start.slice(0,5))}–${escHtml(s.end.slice(0,5))} · ${s.type === 'MEDIA' ? 'Nhạc nền' : 'Mở app'}${actSuffix}</div>
                         </div>
                         <span style="font-family:var(--mono);font-size:12px;color:var(--text-secondary);white-space:nowrap;">${fmtDur(s.sec)}</span>
-                    </div>`).join('');
+                    </div>`;
+                }).join('');
 
             document.getElementById('fl-history-list').innerHTML = history.length === 0
                 ? '<div class="empty-state">Chưa có thay đổi nào được ghi nhận.</div>'

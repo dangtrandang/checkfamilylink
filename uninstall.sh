@@ -39,6 +39,7 @@ rm -f /data/adb/familylock_bg_block.txt
 rm -f /data/adb/familylock_local_usage.txt
 rm -f /data/adb/familylock_local_sessions.log
 rm -f /data/adb/familylock_local_enforce
+rm -f /data/adb/familylock_local_reset
 rm -f /data/adb/familylock_screen_timeout
 rm -f /data/adb/familylock_guard.log
 

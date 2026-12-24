@@ -139,7 +139,12 @@ scan_familylink_policy() {
     [ -f "$FL_DB_WAL" ] && s2=$($FL_BUSYBOX stat -c '%Y:%s' "$FL_DB_WAL" 2>/dev/null)
     cur_sig="${s1}|${s2}"
 
-    if [ "$force" != "force" ] && [ -f "$FL_SIG_FILE" ] && [ -f "$FL_CUR_FILE" ]; then
+    local today_mon last_scan_date
+    today_mon=$(date +%Y-%m-%d)
+    last_scan_date=""
+    [ -f "$FL_LAST_SCAN_FILE" ] && last_scan_date=$(cut -c1-10 "$FL_LAST_SCAN_FILE" 2>/dev/null)
+
+    if [ "$force" != "force" ] && [ -f "$FL_SIG_FILE" ] && [ -f "$FL_CUR_FILE" ] && [ "$last_scan_date" = "$today_mon" ]; then
         old_sig=$(cat "$FL_SIG_FILE" 2>/dev/null)
         if [ "$cur_sig" = "$old_sig" ]; then
             return 0
@@ -166,7 +171,10 @@ scan_familylink_policy() {
     local new_usage="${tmp_base}.usg"
     local new_labels="${tmp_base}.lbl"
     grep -E '^(LIMIT|ALWAYS|SCREEN)\|' "$raw_out" | sort > "$new_policy"
-    grep '^USAGE|' "$raw_out" > "$new_usage"
+    {
+        echo "DATE|${today_mon}"
+        grep '^USAGE|' "$raw_out"
+    } > "$new_usage"
     grep '^LABEL|' "$raw_out" > "$new_labels"
     rm -f "$raw_out"
 

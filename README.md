@@ -31,7 +31,9 @@
   - Tự động gửi email HTML bảng 3 cột (**Ứng dụng / Mục | Cũ | Mới**) Tiếng Việt có dấu về Gmail thông qua Google Apps Script Webhook (không lưu mật khẩu Gmail trên máy con).
   - Trên Web UI có 4 tab: **Giới hạn** (tự ưu tiên app vượt mốc / lệch Family Link / đã dùng lên đầu, kèm summary chips, thu gọn app chưa dùng, tô nổi bật hạn mức **hôm nay**, và công tắc **Tự khóa app khi vượt mốc Local**), **Nhật ký Local** (thanh mức dùng tương đối, bảng đối chiếu tất cả app & nhật ký phiên dùng theo giờ), **Lịch sử** (badge màu **Cũ → Mới**), và **Gmail** (cấu hình Webhook URL + nút **Gửi mail thử**).
 - **📊 Local Usage Tracker & Đối chiếu Bypass (`local_tracker.sh`)**:
-  - Tận dụng vòng lặp 5 giây trong `service.sh` để ghi nhận chính xác thời gian mở app trên màn hình (`FG`) và thời gian phát nhạc nền (`MEDIA`), flush xuống file theo ngày mỗi 60 giây.
+  - Đo thời gian mở app trên màn hình (`FG`) và phát nhạc nền (`MEDIA`) theo **hiệu epoch thực** (tự phát hiện Doze/ngủ sâu `>30s` để không cộng dồn giờ ngủ), flush xuống file mỗi 60 giây thực.
+  - Tự động **loại trừ màn hình khóa (Keyguard)** khỏi thời gian sáng màn hình và dùng app; đồng bộ **đặt lại RAM tức thì** khi bấm *Đặt lại*; tự làm mới sạch khi qua ngày mới (kèm mốc ngày `DATE|` cho `familylock_policy_usage.txt` để không giữ số phút hôm qua).
+  - Lưu kèm **tên Activity** vào nhật ký phiên (tách riêng theo Activity với `com.google.android.gms` để theo dõi rõ trên Web UI, giữ gộp phiên cho các app thông thường). Tương thích ngược với file session 5 cột và `familylock_policy_usage.txt` cũ chưa có `DATE|`.
   - Đối chiếu trực tiếp 3 mốc: **Local Thực Tế** ↔ **Family Link Đếm** ↔ **Giới Hạn Setup** để phát hiện ngay các kiểu lách giờ (chạy nền/widget, cửa sổ nổi, Dual App...), kèm tùy chọn tự `force-stop` khi vượt mốc Local.
 - **🛡️ Root Internet Firewall (`iptables` + `ip6tables`)**:
   - 3 chế độ điều khiển rõ nghĩa ngay trên Web UI: **Mở tự do**, **Khóa theo lịch** (tự khóa theo khung giờ `Khóa từ` → `Đến`, hỗ trợ qua đêm như `22:00` → `06:00`), và **Khóa ngay**, với nhãn trạng thái **Đang cho phép** / **Đang khóa mạng** không gây nhầm lẫn.

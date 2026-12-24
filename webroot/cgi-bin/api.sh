@@ -325,7 +325,8 @@ elif [ "$ACTION" = "fl_status" ]; then
             next
         }
         ARGIND == 2 {
-            if ($1 == "USAGE") usage[$2] = $3
+            if ($1 == "DATE") fl_u_date = $2
+            else if ($1 == "USAGE" && (fl_u_date == "" || fl_u_date == today)) usage[$2] = $3
             next
         }
         ARGIND == 3 {
@@ -375,7 +376,7 @@ elif [ "$ACTION" = "fl_status" ]; then
         ARGIND == 7 {
             if (NF >= 5) {
                 ls_n++
-                ls_st[ls_n] = $1; ls_en[ls_n] = $2; ls_pkg[ls_n] = $3; ls_ty[ls_n] = $4; ls_sec[ls_n] = $5 + 0
+                ls_st[ls_n] = $1; ls_en[ls_n] = $2; ls_pkg[ls_n] = $3; ls_ty[ls_n] = $4; ls_sec[ls_n] = $5 + 0; ls_act[ls_n] = (NF >= 6 ? $6 : "")
             }
             next
         }
@@ -435,7 +436,7 @@ elif [ "$ACTION" = "fl_status" ]; then
             lsc = 0
             for (i = ls_n; i >= 1 && lsc < 40; i--) {
                 if (lsc > 0) printf ","
-                printf "{\"start\":\"%s\",\"end\":\"%s\",\"package\":\"%s\",\"type\":\"%s\",\"sec\":%d}", jesc(ls_st[i]), jesc(ls_en[i]), jesc(ls_pkg[i]), jesc(ls_ty[i]), ls_sec[i]
+                printf "{\"start\":\"%s\",\"end\":\"%s\",\"package\":\"%s\",\"type\":\"%s\",\"sec\":%d,\"activity\":\"%s\"}", jesc(ls_st[i]), jesc(ls_en[i]), jesc(ls_pkg[i]), jesc(ls_ty[i]), ls_sec[i], jesc(ls_act[i])
                 lsc++
             }
             printf "],\n"
@@ -515,6 +516,7 @@ elif [ "$ACTION" = "local_usage_clear" ]; then
     : > /data/adb/familylock_local_usage.txt
     : > /data/adb/familylock_local_sessions.log
     rm -f /dev/fl_local_tracker/*.app 2>/dev/null
+    touch /data/adb/familylock_local_reset
     echo "{ \"status\": \"success\", \"message\": \"Da xoa log local hom nay\" }"
 elif [ "$ACTION" = "screen_timeout_status" ]; then
     ST_FILE="/data/adb/familylock_screen_timeout"
